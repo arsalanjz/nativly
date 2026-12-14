@@ -9,12 +9,24 @@
   // Set of prefetched URLs to avoid duplicate requests
   const prefetchedUrls = new Set();
 
+  // Active progress bar timers so they can be cleanly cancelled on BFCache pageshow
+  let loaderTimers = [];
+
+  /**
+   * Clear all scheduled progress bar timers
+   */
+  function clearLoaderTimers() {
+    while (loaderTimers.length) {
+      clearTimeout(loaderTimers.pop());
+    }
+  }
+
   /**
    * Get or create the top loader progress bar element
    */
   function getOrCreateLoader() {
     let loader = document.getElementById('ntv-top-loader');
-    if (!loader) {
+    if (!loader && document.body) {
       loader = document.createElement('div');
       loader.id = 'ntv-top-loader';
       loader.setAttribute('aria-hidden', 'true');
@@ -23,20 +35,79 @@
     return loader;
   }
 
+  /**
+   * Immediately activate #ntv-top-loader (opacity: 1, smooth staged width 35% -> 75% -> 90%)
+   */
   function startTopLoader() {
     const loader = getOrCreateLoader();
-    loader.classList.remove('is-done');
-    loader.classList.add('is-loading');
+    if (!loader) return;
+
+    clearLoaderTimers();
+    loader.style.transition = 'none';
+    loader.style.width = '0%';
+    loader.style.opacity = '1';
+    // Force reflow so 0% -> 35% transitions smoothly
+    void loader.offsetWidth;
+    loader.style.removeProperty('transition');
+    loader.style.opacity = '1';
+    loader.style.width = '35%';
+
+    loaderTimers.push(
+      setTimeout(function () {
+        loader.style.width = '75%';
+      }, 280)
+    );
+
+    loaderTimers.push(
+      setTimeout(function () {
+        loader.style.width = '90%';
+      }, 950)
+    );
   }
 
-  function finishTopLoader() {
-    const loader = getOrCreateLoader();
-    loader.classList.remove('is-loading');
-    loader.classList.add('is-done');
-    setTimeout(function () {
-      loader.classList.remove('is-done');
-    }, 450);
+  /**
+   * Reset #ntv-top-loader and remove .is-loading from all nav items (BFCache & Back button safe)
+   */
+  function resetNavigationLoadingState(restoreInitialActive) {
+    clearLoaderTimers();
+
+    const loader = document.getElementById('ntv-top-loader');
+    if (loader) {
+      loader.style.transition = 'none';
+      loader.style.width = '0%';
+      loader.style.opacity = '0';
+      void loader.offsetWidth;
+      loader.style.removeProperty('transition');
+    }
+
+    const loadingItems = document.querySelectorAll('.ntv-nav-item.is-loading, .ntv-nav-link.is-loading, .ntv-bubble-item.is-loading');
+    loadingItems.forEach(function (item) {
+      item.classList.remove('is-loading');
+    });
+
+    if (restoreInitialActive) {
+      const root = document.getElementById('ntv-navbar-root');
+      if (root) {
+        const allNavItems = root.querySelectorAll('.ntv-nav-item');
+        allNavItems.forEach(function (item) {
+          if (item.getAttribute('data-initial-active') === '1') {
+            item.classList.add('is-active');
+            if (!item.classList.contains('ntv-more-trigger')) {
+              item.setAttribute('aria-current', 'page');
+            }
+          } else {
+            item.classList.remove('is-active');
+            item.removeAttribute('aria-current');
+          }
+        });
+      }
+    }
   }
+
+  // BFCache Reset (Critical for iOS Safari & Android Chrome Back/Forward navigation)
+  window.addEventListener('pageshow', function (event) {
+    resetNavigationLoadingState(Boolean(event && event.persisted));
+  });
 
   /**
    * Check if a URL is eligible for prefetching
@@ -114,6 +185,11 @@
     const navItems = root.querySelectorAll('.ntv-nav-item:not(.ntv-more-trigger)');
     const moreTrigger = document.getElementById('ntv-more-trigger');
     const bubblePopover = document.getElementById('ntv-glass-bubble-popover');
+
+    // Snapshot initial server-rendered active tab for BFCache restoration
+    root.querySelectorAll('.ntv-nav-item').forEach(function (item) {
+      item.setAttribute('data-initial-active', item.classList.contains('is-active') ? '1' : '0');
+    });
 
     // Popover helper functions
     function openBubblePopover() {
@@ -205,40 +281,85 @@
         prefetchUrl(href);
       }, { passive: true });
 
-      // Handle Click: Instant visual feedback and clean native navigation
+      // Handle Click: Instant visual feedback, top progress bar & tab loading state
       el.addEventListener('click', function (e) {
-        if (!href || href === '#' || href.startsWith('javascript:')) {
+        if (e.defaultPrevented) {
           return;
         }
 
+        // Ignore non-primary clicks or modifier key combinations (Cmd/Ctrl/Shift/Alt click)
+        if ((typeof e.button === 'number' && e.button !== 0) || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+          return;
+        }
+
+        // Ignore target="_blank", downloads, empty/anchor hashes, and non-HTTP schemes
+        const targetAttr = (el.getAttribute('target') || '').toLowerCase();
+        if (
+          targetAttr === '_blank' ||
+          el.hasAttribute('download') ||
+          !href ||
+          href === '#' ||
+          href.startsWith('#') ||
+          href.startsWith('javascript:') ||
+          href.startsWith('mailto:') ||
+          href.startsWith('tel:')
+        ) {
+          return;
+        }
+
+        let targetUrl;
         try {
-          const targetUrl = new URL(href, window.location.origin);
-          // If clicking currently active page, just scroll to top
-          if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) {
-            e.preventDefault();
+          targetUrl = new URL(href, window.location.origin);
+        } catch (err) {
+          return;
+        }
+
+        // Only trigger loading UI on internal same-origin navigations
+        if (targetUrl.origin !== window.location.origin) {
+          return;
+        }
+
+        // If clicking currently active page
+        if (targetUrl.pathname === window.location.pathname && targetUrl.search === window.location.search) {
+          if (targetUrl.hash && targetUrl.hash !== window.location.hash) {
             closeBubblePopover();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
           }
-        } catch (err) {
+          e.preventDefault();
+          closeBubblePopover();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
           return;
         }
 
         closeBubblePopover();
 
-        // Immediately update active pill state for instant visual feedback
+        // Clear previous active/loading classes across all navbar items
         navItems.forEach(function (sibling) {
-          sibling.classList.remove('is-active');
+          sibling.classList.remove('is-active', 'is-loading');
           sibling.removeAttribute('aria-current');
         });
+        if (moreTrigger) {
+          moreTrigger.classList.remove('is-active', 'is-loading');
+        }
+        document.querySelectorAll('.ntv-bubble-item.is-loading').forEach(function (bItem) {
+          bItem.classList.remove('is-loading');
+        });
 
-        const activeTarget = el.closest('.ntv-nav-item') || el;
-        if (activeTarget && activeTarget.classList.contains('ntv-nav-item')) {
-          activeTarget.classList.add('is-active');
-          activeTarget.setAttribute('aria-current', 'page');
+        // Mark clicked nav item (or More trigger when clicking a bubble submenu item) as active & loading
+        if (el.classList.contains('ntv-bubble-item')) {
+          el.classList.add('is-loading');
+          if (moreTrigger) {
+            moreTrigger.classList.add('is-active', 'is-loading');
+          }
+        } else {
+          const activeTarget = el.closest('.ntv-nav-item') || el;
+          if (activeTarget && activeTarget.classList.contains('ntv-nav-item')) {
+            activeTarget.classList.add('is-active', 'is-loading');
+            activeTarget.setAttribute('aria-current', 'page');
+          }
         }
 
-        // Show top loader for brief progress indication before native page transitions
+        // Activate top glowing progress bar (35% -> 75% -> 90%)
         startTopLoader();
 
         // Browser executes native navigation via regular link click

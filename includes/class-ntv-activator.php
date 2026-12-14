@@ -100,6 +100,8 @@ class NTV_Activator {
 		$home_url   = function_exists( 'home_url' ) ? home_url( '/' ) : '/';
 
 		self::$defaults = array(
+			'_version'                  => defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.2.0',
+
 			// Navigation items source: 'custom' or 'wp_menu'.
 			'menu_source'               => 'custom',
 			'wp_nav_menu_id'            => 0,
@@ -185,6 +187,7 @@ class NTV_Activator {
 			'glass_opacity'             => 0.82,
 			'glass_blur'                => 50,
 			'border_radius'             => 100,
+			'pill_border_radius'        => 100,
 
 			// Navbar Width Control: 'auto' (capsule), 'full' (calc(100% - 32px)), 'custom'.
 			'navbar_width_mode'         => 'auto',
@@ -197,7 +200,8 @@ class NTV_Activator {
 
 			// Theme Header Hiding & Native App Feel.
 			'hide_theme_header'         => 0,
-			'header_hiding_preset'      => 'none',
+			'hide_mobile_header'        => 0,
+			'header_hiding_preset'      => 'auto',
 			'custom_header_selector'    => '',
 			// CRITICAL: default scoped to mobile (max-width: 768px).
 			'hide_header_device'        => 'mobile',

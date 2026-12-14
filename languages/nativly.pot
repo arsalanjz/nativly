@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
-"Project-Id-Version: Nativly 1.0.0\n"
+"Project-Id-Version: Nativly 2.2.0\n"
 "Report-Msgid-Bugs-To: https://github.com/arsalanjz/nativly/issues\n"
 "Last-Translator: Arsalan Jabarzare <arsalanjz@gmail.com>\n"
 "Language-Team: Persian, English\n"
@@ -599,3 +599,20 @@ msgstr ""
 #: includes/class-ntv-pwa.php:530
 msgid "متوجه شدم"
 msgstr ""
+
+#: includes/class-ntv-settings.php:1468
+msgid "گردی گوشه‌های کادر نوبار (Navbar Radius):"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1479
+msgid "گردی گوشه‌های کپسول فعال (Active Pill Radius):"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1561
+msgid "حذف هدر موبایل قالب (پشتیبانی کامل از Elementor، Elementor Pro و قالب‌های محبوب)"
+msgstr ""
+
+#: includes/class-ntv-diagnostics.php:421
+msgid "سازگاری قالب و صفحه‌ساز فعال (Theme & Page Builder)"
+msgstr ""
+

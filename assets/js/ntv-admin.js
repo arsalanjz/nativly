@@ -298,7 +298,7 @@
   }
 
   /**
-   * Sliders (Blur & Border Radius & Offset) with Percentage Display
+   * Sliders (Blur, Navbar Border Radius, Active Pill Border Radius & Bottom Offset) with Percentage Display
    */
   function initSliders() {
     $('#ntv-glass-blur').on('input change', function () {
@@ -310,6 +310,12 @@
     $('#ntv-border-radius').on('input change', function () {
       const val = $(this).val();
       $('#ntv-radius-val').text(val + '%');
+      updateLivePreview();
+    });
+
+    $('#ntv-pill-border-radius').on('input change', function () {
+      const val = $(this).val();
+      $('#ntv-pill-radius-val').text(val + '%');
       updateLivePreview();
     });
 
@@ -350,7 +356,8 @@
         glass_bg: 'rgba(18, 18, 24, 0.82)',
         glass_border: 'rgba(255, 255, 255, 0.12)',
         blur: 50,
-        radius: 100
+        radius: 100,
+        pill_radius: 100
       },
       light_glass: {
         pill_bg: '#2563EB',
@@ -359,7 +366,8 @@
         glass_bg: 'rgba(255, 255, 255, 0.85)',
         glass_border: 'rgba(0, 0, 0, 0.08)',
         blur: 50,
-        radius: 100
+        radius: 100,
+        pill_radius: 100
       },
       cyber_emerald: {
         pill_bg: '#10B981',
@@ -368,7 +376,8 @@
         glass_bg: 'rgba(6, 30, 20, 0.84)',
         glass_border: 'rgba(16, 185, 129, 0.25)',
         blur: 50,
-        radius: 100
+        radius: 100,
+        pill_radius: 100
       },
       sunset_violet: {
         pill_bg: '#8B5CF6',
@@ -377,7 +386,8 @@
         glass_bg: 'rgba(28, 16, 45, 0.85)',
         glass_border: 'rgba(139, 92, 246, 0.25)',
         blur: 55,
-        radius: 100
+        radius: 100,
+        pill_radius: 100
       }
     };
 
@@ -422,6 +432,9 @@
 
       $('#ntv-border-radius').val(p.radius);
       $('#ntv-radius-val').text(p.radius + '%');
+
+      $('#ntv-pill-border-radius').val(p.pill_radius);
+      $('#ntv-pill-radius-val').text(p.pill_radius + '%');
 
       updateLivePreview();
     });
@@ -1014,21 +1027,28 @@
     const previewList = $('#ntv-preview-nav-list');
     if (!mockupNav.length || !previewList.length) return;
 
-    // Get current values
+    // Get current values (using Number.isNaN so 0% is never coerced to fallback)
     const pillBg = $('#ntv-active-pill-bg').val() || '#0047FF';
     const textColor = $('#ntv-active-text-color').val() || '#FFFFFF';
     const inactiveColor = $('#ntv-inactive-icon-color').val() || 'rgba(255, 255, 255, 0.7)';
     const glassBg = $('#ntv-glass-bg-color').val() || 'rgba(18, 18, 24, 0.82)';
     const glassBorder = $('#ntv-glass-border-color').val() || 'rgba(255, 255, 255, 0.12)';
-    const blurPercent = parseInt($('#ntv-glass-blur').val(), 10) || 50;
-    const radiusPercent = parseInt($('#ntv-border-radius').val(), 10) || 100;
-    const offsetPercent = parseInt($('#ntv-mobile-bottom-offset').val(), 10) || 25;
+    const rawBlur = parseInt($('#ntv-glass-blur').val(), 10);
+    const blurPercent = Number.isNaN(rawBlur) ? 50 : rawBlur;
+    const rawRadius = parseInt($('#ntv-border-radius').val(), 10);
+    const radiusPercent = Number.isNaN(rawRadius) ? 100 : rawRadius;
+    const rawPillRadius = parseInt($('#ntv-pill-border-radius').val(), 10);
+    const pillRadiusPercent = Number.isNaN(rawPillRadius) ? 100 : rawPillRadius;
+    const rawOffset = parseInt($('#ntv-mobile-bottom-offset').val(), 10);
+    const offsetPercent = Number.isNaN(rawOffset) ? 25 : rawOffset;
 
     const blurPx = Math.round((blurPercent / 100) * 40);
-    const radiusPx = radiusPercent >= 100 ? 999 : Math.round((radiusPercent / 100) * 48);
+    const radiusPx = radiusPercent >= 100 ? 999 : Math.round((radiusPercent / 100) * 30);
+    const pillRadiusPx = pillRadiusPercent >= 100 ? 999 : Math.round((pillRadiusPercent / 100) * 24);
     const offsetPx = Math.round((offsetPercent / 100) * 64);
     const widthMode = $('input[name="ntv_settings[navbar_width_mode]"]:checked').val() || 'auto';
-    const customWidth = $('#ntv-navbar-custom-width').val() || 340;
+    const rawCustomWidth = String($('#ntv-navbar-custom-width').val() || '90%').trim();
+    const customWidthCss = /^\d+$/.test(rawCustomWidth) ? rawCustomWidth + 'px' : rawCustomWidth;
 
     // Width classes
     mockupNav.removeClass('ntv-width-auto ntv-width-full ntv-width-custom');
@@ -1037,7 +1057,7 @@
       mockupNav[0].style.removeProperty('--ntv-custom-width');
     } else if (widthMode === 'custom') {
       mockupNav.addClass('ntv-width-custom');
-      mockupNav[0].style.setProperty('--ntv-custom-width', customWidth + 'px');
+      mockupNav[0].style.setProperty('--ntv-custom-width', customWidthCss);
     } else {
       mockupNav.addClass('ntv-width-auto');
       mockupNav[0].style.removeProperty('--ntv-custom-width');
@@ -1062,13 +1082,14 @@
       el.style.setProperty('--ntv-glass-blur', blurPx + 'px');
       el.style.setProperty('--ntv-border-radius', radiusPx + 'px');
       el.style.setProperty('--ntv-radius', radiusPx + 'px');
+      el.style.setProperty('--ntv-pill-radius', pillRadiusPx + 'px');
       el.style.setProperty('--ntv-bottom-offset', offsetPx + 'px');
     });
 
+    glassNav[0].style.setProperty('border-radius', radiusPx + 'px', 'important');
     glassNav.css({
       'background': glassBg,
       'border-color': glassBorder,
-      'border-radius': radiusPx + 'px',
       'backdrop-filter': 'blur(' + blurPx + 'px) saturate(180%)',
       '-webkit-backdrop-filter': 'blur(' + blurPx + 'px) saturate(180%)'
     });
@@ -1161,7 +1182,10 @@
 
     previewList.html(itemsHtml);
 
-    // Directly apply dynamic colors to active and inactive items
+    // Directly apply dynamic colors and pill radius to active and inactive items
+    previewList.find('.ntv-nav-item').each(function () {
+      this.style.setProperty('border-radius', pillRadiusPx + 'px', 'important');
+    });
     previewList.find('.ntv-nav-item.is-active').css({
       'background': pillBg,
       'color': textColor,
@@ -1183,6 +1207,8 @@
       previewList.find('.ntv-nav-item').removeClass('is-active').css({
         'background': 'transparent',
         'color': inactiveColor
+      }).each(function () {
+        this.style.setProperty('border-radius', pillRadiusPx + 'px', 'important');
       });
       previewList.find('.ntv-nav-item .ntv-label').css({ 'color': inactiveColor });
       previewList.find('.ntv-nav-item svg').css({ 'stroke': inactiveColor, 'color': inactiveColor });
@@ -1192,6 +1218,7 @@
         'color': textColor,
         'box-shadow': 'none'
       });
+      this.style.setProperty('border-radius', pillRadiusPx + 'px', 'important');
       $(this).find('.ntv-label').css({ 'color': textColor });
       $(this).find('svg').css({ 'stroke': textColor, 'color': textColor });
       $('#ntv-mockup-bubble-popover, #ntv-mockup-bubble').removeClass('is-open is-visible').attr('aria-hidden', 'true').fadeOut(150);
@@ -1211,18 +1238,18 @@
         popover.removeClass('is-open is-visible').attr('aria-hidden', 'true').fadeOut(150);
         $(this).removeClass('is-open').css({
           'background': 'transparent',
-          'color': inactiveColor,
-          'border-radius': '999px'
+          'color': inactiveColor
         });
+        this.style.setProperty('border-radius', pillRadiusPx + 'px', 'important');
         $(this).find('svg').css({ 'stroke': inactiveColor, 'color': inactiveColor });
       } else {
         popover.addClass('is-open is-visible').attr('aria-hidden', 'false').fadeIn(150);
         $(this).addClass('is-open').css({
           'background': pillBg,
           'color': textColor,
-          'border-radius': '999px',
           'box-shadow': 'none'
         });
+        this.style.setProperty('border-radius', pillRadiusPx + 'px', 'important');
         $(this).find('svg').css({ 'stroke': textColor, 'color': textColor });
       }
     });

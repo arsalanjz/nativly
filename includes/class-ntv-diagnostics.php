@@ -108,6 +108,7 @@ class NTV_Diagnostics {
 		$nativly_items = array(
 			'ntv-frontend',
 			'ntv-critical-inline-css',
+			'ntv-theme-header-hiding',
 			'assets/css/ntv-frontend.css',
 		);
 		return array_values( array_unique( array_merge( $excludes, $nativly_items ) ) );
@@ -125,6 +126,9 @@ class NTV_Diagnostics {
 			'.ntv-glass-nav-container',
 			'.ntv-glass-nav',
 			'.ntv-nav-item',
+			'.ntv-nav-link',
+			'.is-loading',
+			'#ntv-top-loader',
 			'.ntv-bubble-popover',
 			'.ntv-bubble-grid',
 			'.ntv-bubble-item',
@@ -195,6 +199,9 @@ class NTV_Diagnostics {
 			'#ntv-glass-navbar',
 			'.ntv-nav-list',
 			'.ntv-nav-item',
+			'.ntv-nav-link',
+			'.is-loading',
+			'#ntv-top-loader',
 			'.ntv-glass-bubble-popover',
 			'.ntv-bubble-popover',
 			'.ntv-cart-badge',
@@ -217,6 +224,92 @@ class NTV_Diagnostics {
 			'ntvFrontendData',
 		);
 		return array_values( array_unique( array_merge( $excludes, $items ) ) );
+	}
+
+	/**
+	 * Reliable helper to check if Elementor is active.
+	 *
+	 * @return bool
+	 */
+	public static function is_elementor_active() {
+		return defined( 'ELEMENTOR_VERSION' ) || did_action( 'elementor/loaded' ) || class_exists( '\Elementor\Plugin' );
+	}
+
+	/**
+	 * Reliable helper to check if Elementor Pro is active.
+	 *
+	 * @return bool
+	 */
+	public static function is_elementor_pro_active() {
+		return defined( 'ELEMENTOR_PRO_VERSION' ) || did_action( 'elementor_pro/init' ) || class_exists( '\ElementorPro\Plugin' );
+	}
+
+	/**
+	 * Detect active WordPress Theme and Page Builder stack.
+	 *
+	 * @return array{theme_label: string, builder_label: string, has_elementor: bool, has_elementor_pro: bool, kit_id: int}
+	 */
+	public static function get_theme_and_builder_info() {
+		$theme        = wp_get_theme();
+		$theme_name   = (string) $theme->get( 'Name' );
+		$theme_ver    = (string) $theme->get( 'Version' );
+		$parent_theme = $theme->parent();
+
+		$theme_label = trim( $theme_name . ( $theme_ver ? ' v' . $theme_ver : '' ) );
+		if ( $parent_theme instanceof \WP_Theme ) {
+			$theme_label .= ' (' . sprintf(
+				/* translators: %s: Parent theme name */
+				__( 'پوسته فرزند %s', 'nativly' ),
+				(string) $parent_theme->get( 'Name' )
+			) . ')';
+		}
+
+		$has_elementor     = self::is_elementor_active();
+		$has_elementor_pro = self::is_elementor_pro_active();
+		$has_ehf           = defined( 'HFE_VER' ) || class_exists( 'Header_Footer_Elementor' ) || function_exists( 'hfe_header_enabled' );
+		$kit_id            = $has_elementor ? (int) get_option( 'elementor_active_kit', 0 ) : 0;
+
+		$builders = array();
+		if ( $has_elementor_pro ) {
+			$pro_ver    = defined( 'ELEMENTOR_PRO_VERSION' ) ? ' v' . ELEMENTOR_PRO_VERSION : '';
+			$builders[] = 'Elementor Pro' . $pro_ver;
+		} elseif ( $has_elementor ) {
+			$el_ver     = defined( 'ELEMENTOR_VERSION' ) ? ' v' . ELEMENTOR_VERSION : '';
+			$builders[] = 'Elementor' . $el_ver;
+		}
+
+		if ( $has_ehf ) {
+			$builders[] = 'Elementor Header & Footer Builder';
+		}
+		if ( defined( 'KADENCE_BLOCKS_VERSION' ) ) {
+			$builders[] = 'Kadence Blocks';
+		}
+		if ( defined( 'BRICKS_VERSION' ) || 'bricks' === strtolower( (string) $theme->get_template() ) ) {
+			$builders[] = 'Bricks Builder';
+		}
+		if ( defined( 'ET_BUILDER_VERSION' ) || 'divi' === strtolower( (string) $theme->get_template() ) ) {
+			$builders[] = 'Divi Builder';
+		}
+		if ( defined( 'WPB_VC_VERSION' ) ) {
+			$builders[] = 'WPBakery';
+		}
+		if ( class_exists( 'FLBuilderLoader' ) ) {
+			$builders[] = 'Beaver Builder';
+		}
+
+		if ( empty( $builders ) ) {
+			$builders[] = 'Gutenberg';
+		}
+
+		return array(
+			'theme_name'        => $theme_name,
+			'theme_label'       => $theme_label,
+			'builder_label'     => implode( ' + ', $builders ),
+			'has_elementor'     => $has_elementor,
+			'has_elementor_pro' => $has_elementor_pro,
+			'has_ehf'           => $has_ehf,
+			'kit_id'            => $kit_id,
+		);
 	}
 
 	/**
@@ -297,7 +390,43 @@ class NTV_Diagnostics {
 			'help'    => __( 'اجرای هم‌زمان دو Service Worker متفاوت ممکن است باعث اختلال در کش یا نصب اپلیکیشن شود.', 'nativly' ),
 		);
 
-		// 5. WooCommerce Detection.
+		// 5. Active Theme & Page Builder Compatibility (Elementor / Elementor Pro / Kadence / Gutenberg).
+		$env_info      = self::get_theme_and_builder_info();
+		$builder_badge = $env_info['theme_name'] . ' | ' . $env_info['builder_label'];
+		if ( $env_info['has_elementor'] ) {
+			$kit_note = $env_info['kit_id'] > 0
+				? sprintf(
+					/* translators: %d: Elementor Active Kit ID */
+					__( 'کیت سراسری المنتور (Kit #%d) شناسایی شد و استخراج خودکار پالت ۴ رنگ و مخفی‌سازی هدر موبایل کاملاً فعال است.', 'nativly' ),
+					$env_info['kit_id']
+				)
+				: __( 'صفحه‌ساز المنتور شناسایی شد و حالت محافظت از ویرایشگر و مخفی‌سازی هدر موبایل فعال است.', 'nativly' );
+
+			$builder_msg = sprintf(
+				/* translators: 1: Active theme label, 2: Active page builder label, 3: Elementor kit compatibility note */
+				__( 'قالب فعال: %1$s — صفحه‌ساز: %2$s. %3$s', 'nativly' ),
+				$env_info['theme_label'],
+				$env_info['builder_label'],
+				$kit_note
+			);
+		} else {
+			$builder_msg = sprintf(
+				/* translators: 1: Active theme label, 2: Active page builder label */
+				__( 'قالب فعال: %1$s — صفحه‌ساز: %2$s. هماهنگی خودکار پالت رنگ، مخفی‌سازی هدر موبایل و استثنای محیط ویرایشگر فعال است.', 'nativly' ),
+				$env_info['theme_label'],
+				$env_info['builder_label']
+			);
+		}
+
+		$results['theme_builder'] = array(
+			'status'  => 'ok',
+			'title'   => __( 'سازگاری قالب و صفحه‌ساز فعال (Theme & Page Builder)', 'nativly' ),
+			'message' => $builder_msg,
+			'detail'  => $builder_badge,
+			'help'    => __( 'ناتیولی به طور خودکار با Elementor، Elementor Pro، Kadence، Astra، WoodMart و Gutenberg هماهنگ می‌شود، رنگ‌های Global Kit را می‌خواند و در محیط ویرایشگر صفحه‌سازها غیرفعال می‌ماند تا تداخلی ایجاد نشود.', 'nativly' ),
+		);
+
+		// 6. WooCommerce Detection.
 		$has_wc = class_exists( 'WooCommerce' );
 		$results['woocommerce'] = array(
 			'status'  => 'ok',
@@ -309,7 +438,7 @@ class NTV_Diagnostics {
 			'help'    => __( 'ناتیولی کاملاً با ووکامرس هماهنگ است و نشانگر تعداد آیتم‌های سبد خرید را روی آیکون نوبار بدون رفرش صفحه نشان می‌دهد.', 'nativly' ),
 		);
 
-		// 6. LiteSpeed & Cache Compatibility.
+		// 7. LiteSpeed & Cache Compatibility.
 		$has_litespeed = defined( 'LSCWP_V' );
 		$has_rocket    = defined( 'WP_ROCKET_VERSION' );
 		$cache_name    = $has_litespeed ? 'LiteSpeed Cache' : ( $has_rocket ? 'WP Rocket' : __( 'کش سرور / افزونه متفرقه', 'nativly' ) );
@@ -337,30 +466,38 @@ class NTV_Diagnostics {
 	public static function generate_system_report() {
 		global $wp_version;
 
-		$theme = wp_get_theme();
-		$report  = "### Nativly System & Diagnostics Report ###\n";
-		$report .= "Generated: " . gmdate( 'Y-m-d H:i:s' ) . " UTC\n";
-		$report .= "Plugin Version: " . NTV_VERSION . "\n";
-		$report .= "WordPress Version: " . $wp_version . "\n";
-		$report .= "PHP Version: " . PHP_VERSION . "\n";
-		$report .= "Web Server: " . ( isset( $_SERVER['SERVER_SOFTWARE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ) ) : 'Unknown' ) . "\n";
-		$report .= "Site URL: " . home_url( '/' ) . "\n";
-		$report .= "SSL Active: " . ( is_ssl() ? 'Yes' : 'No' ) . "\n";
-		$report .= "Active Theme: " . $theme->get( 'Name' ) . " v" . $theme->get( 'Version' ) . "\n";
-		$report .= "WooCommerce Active: " . ( class_exists( 'WooCommerce' ) ? 'Yes' : 'No' ) . "\n";
-		$report .= "LiteSpeed Active: " . ( defined( 'LSCWP_V' ) ? 'Yes (v' . LSCWP_V . ')' : 'No' ) . "\n";
-		$report .= "WP Rocket Active: " . ( defined( 'WP_ROCKET_VERSION' ) ? 'Yes (v' . WP_ROCKET_VERSION . ')' : 'No' ) . "\n";
-		$report .= "Cache Version: ntv-v" . get_option( 'ntv_cache_version', 1 ) . "\n";
+		$env_info = self::get_theme_and_builder_info();
+		$report   = "### Nativly System & Diagnostics Report ###\n";
+		$report  .= 'Generated: ' . gmdate( 'Y-m-d H:i:s' ) . " UTC\n";
+		$report  .= 'Plugin Version: ' . NTV_VERSION . "\n";
+		$report  .= 'WordPress Version: ' . $wp_version . "\n";
+		$report  .= 'PHP Version: ' . PHP_VERSION . "\n";
+		$report  .= 'Web Server: ' . ( isset( $_SERVER['SERVER_SOFTWARE'] ) ? sanitize_text_field( wp_unslash( $_SERVER['SERVER_SOFTWARE'] ) ) : 'Unknown' ) . "\n";
+		$report  .= 'Site URL: ' . home_url( '/' ) . "\n";
+		$report  .= 'SSL Active: ' . ( is_ssl() ? 'Yes' : 'No' ) . "\n";
+		$report  .= 'Active Theme: ' . $env_info['theme_label'] . "\n";
+		$report  .= 'Page Builder: ' . $env_info['builder_label'] . "\n";
+		$report  .= 'Elementor Active: ' . ( $env_info['has_elementor'] ? 'Yes' . ( defined( 'ELEMENTOR_VERSION' ) ? ' (v' . ELEMENTOR_VERSION . ')' : '' ) : 'No' ) . "\n";
+		$report  .= 'Elementor Pro Active: ' . ( $env_info['has_elementor_pro'] ? 'Yes' . ( defined( 'ELEMENTOR_PRO_VERSION' ) ? ' (v' . ELEMENTOR_PRO_VERSION . ')' : '' ) : 'No' ) . "\n";
+		if ( $env_info['has_elementor'] ) {
+			$report .= 'Elementor Active Kit ID: ' . ( $env_info['kit_id'] > 0 ? (string) $env_info['kit_id'] : 'None' ) . "\n";
+		}
+		$report  .= 'WooCommerce Active: ' . ( class_exists( 'WooCommerce' ) ? 'Yes' : 'No' ) . "\n";
+		$report  .= 'LiteSpeed Active: ' . ( defined( 'LSCWP_V' ) ? 'Yes (v' . LSCWP_V . ')' : 'No' ) . "\n";
+		$report  .= 'WP Rocket Active: ' . ( defined( 'WP_ROCKET_VERSION' ) ? 'Yes (v' . WP_ROCKET_VERSION . ')' : 'No' ) . "\n";
+		$report  .= 'Cache Version: ntv-v' . get_option( 'ntv_cache_version', 1 ) . "\n";
 
 		$settings = NTV_Core::get_settings();
-		$report .= "\n--- Configuration Summary ---\n";
-		$report .= "Menu Source: " . ( $settings['menu_source'] ?? 'custom' ) . "\n";
-		$report .= "Navbar Width Mode: " . ( $settings['navbar_width_mode'] ?? 'auto' ) . "\n";
-		$report .= "Desktop Position: " . ( $settings['desktop_position'] ?? 'hidden' ) . "\n";
-		$report .= "Enable PWA: " . ( ! empty( $settings['enable_pwa'] ) ? 'Yes' : 'No' ) . "\n";
-		$report .= "Enable Install Prompt: " . ( ! empty( $settings['enable_install_prompt'] ) ? 'Yes' : 'No' ) . "\n";
-		$report .= "Hide Theme Header: " . ( ! empty( $settings['hide_theme_header'] ) ? 'Yes' : 'No' ) . "\n";
-		$report .= "Hide Cart for Guests: " . ( ! empty( $settings['hide_cart_for_guests'] ) ? 'Yes' : 'No' ) . "\n";
+		$report  .= "\n--- Configuration Summary ---\n";
+		$report  .= 'Menu Source: ' . ( $settings['menu_source'] ?? 'custom' ) . "\n";
+		$report  .= 'Navbar Width Mode: ' . ( $settings['navbar_width_mode'] ?? 'auto' ) . "\n";
+		$report  .= 'Navbar Radius: ' . ( $settings['border_radius'] ?? 100 ) . "%\n";
+		$report  .= 'Active Pill Radius: ' . ( $settings['pill_border_radius'] ?? 100 ) . "%\n";
+		$report  .= 'Desktop Position: ' . ( $settings['desktop_position'] ?? 'hidden' ) . "\n";
+		$report  .= 'Enable PWA: ' . ( ! empty( $settings['enable_pwa'] ) ? 'Yes' : 'No' ) . "\n";
+		$report  .= 'Enable Install Prompt: ' . ( ! empty( $settings['enable_install_prompt'] ) ? 'Yes' : 'No' ) . "\n";
+		$report  .= 'Hide Mobile Header: ' . ( ( ! empty( $settings['hide_theme_header'] ) || ! empty( $settings['hide_mobile_header'] ) ) ? 'Yes' : 'No' ) . "\n";
+		$report  .= 'Hide Cart for Guests: ' . ( ! empty( $settings['hide_cart_for_guests'] ) ? 'Yes' : 'No' ) . "\n";
 
 		return $report;
 	}

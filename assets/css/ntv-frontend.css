@@ -10,12 +10,15 @@
    ========================================================================== */
 :root {
   --ntv-active-bg: #0047FF;
+  --ntv-active-pill-bg: #0047FF;
   --ntv-active-text: #FFFFFF;
   --ntv-inactive-color: rgba(255, 255, 255, 0.7);
   --ntv-glass-bg: rgba(18, 18, 24, 0.82);
   --ntv-glass-border: rgba(255, 255, 255, 0.12);
   --ntv-blur: 20px;
+  --ntv-radius: 999px;
   --ntv-border-radius: 999px;
+  --ntv-pill-radius: 999px;
   --ntv-bottom-offset: 16px;
   --ntv-body-padding: 85px;
   --ntv-custom-width: 90%;
@@ -131,7 +134,7 @@
   pointer-events: auto;
   background: var(--ntv-glass-bg, rgba(18, 18, 24, 0.82));
   border: 1px solid var(--ntv-glass-border, rgba(255, 255, 255, 0.12));
-  border-radius: var(--ntv-border-radius, 999px);
+  border-radius: var(--ntv-radius, 999px);
   padding: 6px;
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.15);
   transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
@@ -165,7 +168,7 @@
   height: 44px;
   min-width: 44px;
   padding: 0 12px;
-  border-radius: var(--ntv-border-radius, 999px);
+  border-radius: var(--ntv-pill-radius, 999px);
   color: var(--ntv-inactive-color, rgba(255, 255, 255, 0.7));
   text-decoration: none !important;
   font-family: inherit;
@@ -179,11 +182,16 @@
   transition: background-color 0.28s cubic-bezier(0.22, 1, 0.36, 1),
               color 0.22s ease,
               padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              border-radius 0.25s ease,
               transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   box-sizing: border-box;
   position: relative;
+}
+
+.ntv-nav-link {
+  border-radius: var(--ntv-pill-radius, 999px);
 }
 
 .ntv-nav-item:hover,
@@ -196,11 +204,16 @@
 }
 
 /* Active Item (Expanding Pill) */
-.ntv-nav-item.is-active {
+.ntv-nav-item.is-active,
+.ntv-nav-item.is-active .ntv-nav-link {
   background: var(--ntv-active-bg, #0047FF);
   color: var(--ntv-active-text, #FFFFFF);
-  padding: 0 18px;
+  border-radius: var(--ntv-pill-radius, 999px);
   box-shadow: none !important;
+}
+
+.ntv-nav-item.is-active {
+  padding: 0 18px;
 }
 
 /* Icon Wrap */
@@ -293,10 +306,12 @@
 .ntv-more-trigger.is-active,
 .ntv-more-item.is-open,
 .ntv-more-item.is-active,
+.ntv-more-item.is-open .ntv-nav-link,
 #ntv-more-trigger.is-open,
 #ntv-more-trigger.is-active {
   background: var(--ntv-active-pill-bg, var(--ntv-active-bg, #0047FF)) !important;
   color: var(--ntv-active-text, #FFFFFF) !important;
+  border-radius: var(--ntv-pill-radius, 999px) !important;
   box-shadow: none !important;
 }
 
@@ -331,31 +346,55 @@
 }
 
 /* ==========================================================================
-   SPA Navigation Top Progress Loader Bar
+   Page Navigation Top Glowing Progress Loader Bar & Tab Loading State
    ========================================================================== */
+@keyframes ntvSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ntvLoadingPulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.78;
+  }
+}
+
 #ntv-top-loader {
   position: fixed !important;
   top: 0 !important;
   left: 0 !important;
-  width: 0%;
   height: 3px !important;
-  background: linear-gradient(90deg, var(--ntv-active-bg, #0047FF), #60a5fa) !important;
-  box-shadow: 0 0 10px var(--ntv-active-bg, #0047FF) !important;
+  width: 0%;
+  background: var(--ntv-active-pill-bg, #0066ff) !important;
+  box-shadow: 0 0 10px var(--ntv-active-pill-bg, #0066ff) !important;
   z-index: 2147483647 !important;
-  pointer-events: none !important;
   opacity: 0;
-  transition: width 0.3s ease, opacity 0.25s ease !important;
+  pointer-events: none !important;
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease !important;
 }
 
-#ntv-top-loader.is-loading {
-  opacity: 1 !important;
-  width: 75% !important;
+.ntv-nav-item.is-loading,
+.ntv-bubble-item.is-loading {
+  animation: ntvLoadingPulse 0.9s ease-in-out infinite !important;
 }
 
-#ntv-top-loader.is-done {
-  width: 100% !important;
-  opacity: 0 !important;
-  transition: width 0.15s ease, opacity 0.35s ease 0.15s !important;
+.ntv-nav-item.is-loading::after {
+  content: "" !important;
+  display: inline-block !important;
+  width: 12px !important;
+  height: 12px !important;
+  margin-inline-start: 6px !important;
+  border: 2px solid transparent !important;
+  border-top-color: currentColor !important;
+  border-inline-end-color: currentColor !important;
+  border-radius: 50% !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  animation: ntvSpin 0.65s linear infinite !important;
 }
 
 /* ==========================================================================
@@ -520,9 +559,35 @@
 }
 
 /* ==========================================================================
-   Native Mobile App Feel Rules (scoped to mobile max-width: 768px)
+   Native Mobile App Feel & Mobile Header Hiding (scoped to max-width: 768px)
    ========================================================================== */
 @media (max-width: 768px) {
+  body.ntv-hide-mobile-header header.elementor-location-header,
+  body.ntv-hide-mobile-header [data-elementor-type="header"],
+  body.ntv-hide-mobile-header .elementor-location-header,
+  body.ntv-hide-mobile-header .ehf-header #masthead,
+  body.ntv-hide-mobile-header .ehf-header header,
+  body.ntv-hide-mobile-header .elementor-sticky--active[data-elementor-type="header"],
+  body.ntv-hide-mobile-header [data-elementor-type="header"] + .elementor-sticky__spacer,
+  body.ntv-hide-mobile-header header.site-header,
+  body.ntv-hide-mobile-header #masthead,
+  body.ntv-hide-mobile-header #site-header,
+  body.ntv-hide-mobile-header .site-header,
+  body.ntv-hide-mobile-header .kadence-header,
+  body.ntv-hide-mobile-header .kadence-sticky-header,
+  body.ntv-hide-mobile-header #mobile-header,
+  body.ntv-hide-mobile-header .ast-mobile-header-wrap,
+  body.ntv-hide-mobile-header .main-header-bar,
+  body.ntv-hide-mobile-header .woodmart-header-wrapper,
+  body.ntv-hide-mobile-header .whb-header {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
   .ntv-overscroll-none {
     overscroll-behavior-y: none !important;
   }

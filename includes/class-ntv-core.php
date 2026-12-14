@@ -122,9 +122,16 @@ class NTV_Core {
 	 */
 	public static function get_settings( $key = null, $default = null ) {
 		if ( null === self::$settings_cache ) {
-			$saved = get_option( 'ntv_settings', array() );
-			if ( ! is_array( $saved ) ) {
-				$saved = array();
+			$raw_saved = get_option( 'ntv_settings', false );
+			$saved     = is_array( $raw_saved ) ? $raw_saved : array();
+
+			// Automatically increment dynamic cache version when plugin version changes.
+			$current_ver = defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.2.0';
+			if ( is_array( $raw_saved ) && ( empty( $raw_saved['_version'] ) || $raw_saved['_version'] !== $current_ver ) ) {
+				$raw_saved['_version'] = $current_ver;
+				$saved['_version']     = $current_ver;
+				update_option( 'ntv_settings', $raw_saved, false );
+				update_option( 'ntv_cache_version', time(), false );
 			}
 
 			$defaults = class_exists( 'NTV_Activator' ) ? NTV_Activator::get_default_settings() : array();
@@ -156,8 +163,9 @@ class NTV_Core {
 	 * @return bool True on success, false on failure.
 	 */
 	public static function update_settings( array $new_settings ) {
-		$defaults = class_exists( 'NTV_Activator' ) ? NTV_Activator::get_default_settings() : array();
-		$merged   = array_merge( $defaults, $new_settings );
+		$defaults            = class_exists( 'NTV_Activator' ) ? NTV_Activator::get_default_settings() : array();
+		$merged              = array_merge( $defaults, $new_settings );
+		$merged['_version']  = defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.2.0';
 
 		$updated = update_option( 'ntv_settings', $merged, false );
 
@@ -166,6 +174,33 @@ class NTV_Core {
 		self::clear_settings_cache();
 
 		return $updated;
+	}
+
+	/**
+	 * Reliable check for whether Elementor is active.
+	 *
+	 * @return bool
+	 */
+	public static function is_elementor_active() {
+		return defined( 'ELEMENTOR_VERSION' ) || did_action( 'elementor/loaded' ) || class_exists( '\Elementor\Plugin' );
+	}
+
+	/**
+	 * Reliable check for whether Elementor Pro is active.
+	 *
+	 * @return bool
+	 */
+	public static function is_elementor_pro_active() {
+		return defined( 'ELEMENTOR_PRO_VERSION' ) || did_action( 'elementor_pro/init' ) || class_exists( '\ElementorPro\Plugin' );
+	}
+
+	/**
+	 * Check whether Elementor Header & Footer Builder (UAE / EHF) is active.
+	 *
+	 * @return bool
+	 */
+	public static function is_ehf_active() {
+		return defined( 'HFE_VER' ) || class_exists( 'Header_Footer_Elementor' ) || function_exists( 'hfe_header_enabled' );
 	}
 
 	/**
@@ -191,12 +226,15 @@ class NTV_Core {
 		if ( isset( $_GET['elementor-preview'] ) ) {
 			return true;
 		}
-		if ( isset( $_GET['action'] ) && 'elementor' === sanitize_text_field( wp_unslash( $_GET['action'] ) ) ) {
+		if ( isset( $_GET['elementor_library'] ) && isset( $_GET['preview'] ) ) {
+			return true;
+		}
+		if ( isset( $_GET['action'] ) && in_array( sanitize_text_field( wp_unslash( $_GET['action'] ) ), array( 'elementor', 'elementor_ajax' ), true ) ) {
 			return true;
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
-		if ( class_exists( '\Elementor\Plugin' ) ) {
+		if ( self::is_elementor_active() && class_exists( '\Elementor\Plugin' ) && isset( \Elementor\Plugin::$instance ) ) {
 			if ( isset( \Elementor\Plugin::$instance->editor ) && \Elementor\Plugin::$instance->editor->is_edit_mode() ) {
 				return true;
 			}
@@ -262,39 +300,23 @@ class NTV_Core {
 			return;
 		}
 
+		// Do not hide theme header on pages where the navbar itself is excluded.
+		if ( class_exists( 'NTV_Navbar' ) && method_exists( 'NTV_Navbar', 'get_instance' ) ) {
+			if ( ! NTV_Navbar::get_instance()->should_display() ) {
+				return;
+			}
+		}
+
 		$settings = self::get_settings();
 
-		// Check master toggle for theme header hiding.
-		if ( empty( $settings['hide_theme_header'] ) ) {
+		// Check master toggle for theme/mobile header hiding.
+		if ( empty( $settings['hide_theme_header'] ) && empty( $settings['hide_mobile_header'] ) ) {
 			return;
 		}
 
-		$preset          = isset( $settings['header_hiding_preset'] ) ? (string) $settings['header_hiding_preset'] : 'none';
-		$custom_selector = isset( $settings['custom_header_selector'] ) ? trim( (string) $settings['custom_header_selector'] ) : '';
-
-		// Preset selector mapping.
-		$presets = array(
-			'kadence'          => 'header#masthead, .site-header, #mobile-header, .kadence-sticky-header',
-			'hello_elementor'  => 'header#site-header, .site-header',
-			'elementor_pro'    => '.elementor-location-header, header.elementor-element',
-			'astra_gp'         => '#masthead, .main-header-bar',
-		);
-
-		$selector = '';
-		if ( 'custom' === $preset ) {
-			$selector = $custom_selector;
-		} elseif ( isset( $presets[ $preset ] ) ) {
-			$selector = $presets[ $preset ];
-		}
-
-		if ( empty( $selector ) || 'none' === $preset ) {
-			return;
-		}
-
-		// Sanitize CSS selector safely.
-		$selector = wp_strip_all_tags( $selector );
-		$selector = str_replace( array( '<', '>', '{', '}', ';', "\0", "\r", "\n" ), '', $selector );
-		$selector = trim( $selector );
+		$selector = class_exists( 'NTV_Navbar' ) && method_exists( 'NTV_Navbar', 'get_mobile_header_selectors' )
+			? NTV_Navbar::get_mobile_header_selectors( $settings )
+			: '';
 
 		if ( empty( $selector ) ) {
 			return;
@@ -303,37 +325,27 @@ class NTV_Core {
 		// Device media query targeting: Default is 'mobile' (max-width: 768px).
 		$device = isset( $settings['hide_header_device'] ) ? (string) $settings['hide_header_device'] : 'mobile';
 
-		$media_query_start = '';
-		$media_query_end   = '';
+		$media_query_start = '@media (max-width: 768px) {';
+		$media_query_end   = '}';
 
-		switch ( $device ) {
-			case 'mobile_tablet':
-				$media_query_start = '@media (max-width: 1024px) {';
-				$media_query_end   = '}';
-				break;
-			case 'all':
-				$media_query_start = '';
-				$media_query_end   = '';
-				break;
-			case 'mobile':
-			default:
-				$media_query_start = '@media (max-width: 768px) {';
-				$media_query_end   = '}';
-				break;
+		if ( 'mobile_tablet' === $device ) {
+			$media_query_start = '@media (max-width: 1024px) {';
+			$media_query_end   = '}';
+		} elseif ( 'all' === $device ) {
+			$media_query_start = '';
+			$media_query_end   = '';
 		}
 
-		echo "\n<!-- Nativly: Theme Header Hiding -->\n";
-		echo "<style id=\"ntv-theme-header-hiding\">\n";
+		$declarations = 'display: none !important; visibility: hidden !important; height: 0 !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important;';
+
+		echo "\n<!-- Nativly: Mobile & Elementor Header Hiding -->\n";
+		echo "<style id=\"ntv-theme-header-hiding\" data-no-optimize=\"1\" data-ls-no-optm=\"1\" data-perfmatters-no-rucss=\"1\">\n";
 		if ( ! empty( $media_query_start ) ) {
-			echo esc_html( $media_query_start ) . "\n";
-			echo "\t" . esc_html( $selector ) . " {\n";
-			echo "\t\tdisplay: none !important;\n";
-			echo "\t}\n";
-			echo esc_html( $media_query_end ) . "\n";
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitized against <, >, {, }, ;, @, \.
+			echo $media_query_start . "\n\t" . $selector . ' { ' . $declarations . " }\n" . $media_query_end . "\n";
 		} else {
-			echo esc_html( $selector ) . " {\n";
-			echo "\tdisplay: none !important;\n";
-			echo "}\n";
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Sanitized against <, >, {, }, ;, @, \.
+			echo $selector . ' { ' . $declarations . " }\n";
 		}
 		echo "</style>\n";
 	}

@@ -222,96 +222,275 @@ class NTV_Settings {
 	}
 
 	/**
-	 * Retrieve site theme color palette (first 3 colors) plus 2 smart harmonious suggested colors.
-	 * Extracts from Kadence Theme (palette1, palette2, palette3), Child themes, FSE, Astra, and Elementor.
+	 * Reliable check for whether Elementor is active.
 	 *
-	 * @return array<int, array{color: string, type: string, label: string}> List of 5 color definitions.
+	 * @return bool
+	 */
+	public static function is_elementor_active() {
+		return defined( 'ELEMENTOR_VERSION' ) || did_action( 'elementor/loaded' ) || class_exists( '\Elementor\Plugin' );
+	}
+
+	/**
+	 * Reliable check for whether Elementor Pro is active.
+	 *
+	 * @return bool
+	 */
+	public static function is_elementor_pro_active() {
+		return defined( 'ELEMENTOR_PRO_VERSION' ) || did_action( 'elementor_pro/init' ) || class_exists( '\ElementorPro\Plugin' );
+	}
+
+	/**
+	 * Normalize any HEX (#RGB, #RRGGBB, #RRGGBBAA) or RGB/RGBA string into uppercase 6-digit #RRGGBB.
+	 *
+	 * @param mixed $raw Raw color value.
+	 * @return string Uppercase 6-digit hex color or empty string if invalid.
+	 */
+	public static function normalize_hex_color( $raw ) {
+		if ( ! is_string( $raw ) ) {
+			return '';
+		}
+		$raw = trim( $raw );
+		if ( '' === $raw ) {
+			return '';
+		}
+
+		if ( preg_match( '/^#([a-fA-F0-9]{3})$/', $raw, $m ) ) {
+			$h = strtoupper( $m[1] );
+			return '#' . $h[0] . $h[0] . $h[1] . $h[1] . $h[2] . $h[2];
+		}
+
+		if ( preg_match( '/^#([a-fA-F0-9]{6})$/', $raw, $m ) ) {
+			return '#' . strtoupper( $m[1] );
+		}
+
+		if ( preg_match( '/^#([a-fA-F0-9]{8})$/', $raw, $m ) ) {
+			return '#' . strtoupper( substr( $m[1], 0, 6 ) );
+		}
+
+		if ( preg_match( '/^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/i', $raw, $m ) ) {
+			$r = min( 255, max( 0, (int) $m[1] ) );
+			$g = min( 255, max( 0, (int) $m[2] ) );
+			$b = min( 255, max( 0, (int) $m[3] ) );
+			return sprintf( '#%02X%02X%02X', $r, $g, $b );
+		}
+
+		return '';
+	}
+
+	/**
+	 * Calculate Euclidean RGB distance between two 6-digit HEX colors.
+	 *
+	 * @param string $hex1 First hex color.
+	 * @param string $hex2 Second hex color.
+	 * @return float Distance (0 to ~441.67).
+	 */
+	private static function rgb_distance( $hex1, $hex2 ) {
+		$c1 = ltrim( self::normalize_hex_color( $hex1 ), '#' );
+		$c2 = ltrim( self::normalize_hex_color( $hex2 ), '#' );
+		if ( 6 !== strlen( $c1 ) || 6 !== strlen( $c2 ) ) {
+			return 999.0;
+		}
+		$dr = hexdec( substr( $c1, 0, 2 ) ) - hexdec( substr( $c2, 0, 2 ) );
+		$dg = hexdec( substr( $c1, 2, 2 ) ) - hexdec( substr( $c2, 2, 2 ) );
+		$db = hexdec( substr( $c1, 4, 2 ) ) - hexdec( substr( $c2, 4, 2 ) );
+		return sqrt( ( $dr * $dr ) + ( $dg * $dg ) + ( $db * $db ) );
+	}
+
+	/**
+	 * Retrieve up to 4 dynamic site colors (Elementor Global Kit -> Kadence -> Theme.json/Customizer/CSS)
+	 * plus 2 dynamically generated complementary/analogous suggested colors.
+	 *
+	 * @return array<int, array{color: string, type: string, label: string}> List of 6 color definitions.
 	 */
 	public static function get_site_palette() {
-		$theme_colors = array();
+		$site_colors    = array();
+		$light_neutrals = array( '#FFFFFF', '#F7FAFC', '#F8FAFC', '#EDF2F7' );
 
-		// 1. Kadence Theme / Child Theme global palette.
-		// Kadence stores palette in option 'kadence_global_palette' or theme_mods as JSON string.
-		$kadence_raw = get_option( 'kadence_global_palette' );
-		if ( empty( $kadence_raw ) ) {
-			$kadence_raw = get_theme_mod( 'kadence_global_palette' );
-		}
-		if ( empty( $kadence_raw ) ) {
-			$kadence_raw = get_theme_mod( 'palette' );
-		}
-		if ( ! empty( $kadence_raw ) ) {
-			$decoded = is_string( $kadence_raw ) ? json_decode( $kadence_raw, true ) : $kadence_raw;
-			if ( is_array( $decoded ) ) {
-				$palette_list = array();
-				// Check active key in Kadence JSON structure: {"palette":[...],"active":"palette"}
-				if ( ! empty( $decoded['active'] ) && ! empty( $decoded[ $decoded['active'] ] ) && is_array( $decoded[ $decoded['active'] ] ) ) {
-					$palette_list = $decoded[ $decoded['active'] ];
-				} elseif ( ! empty( $decoded['palette'] ) && is_array( $decoded['palette'] ) ) {
-					$palette_list = $decoded['palette'];
-				} else {
-					$palette_list = $decoded;
+		// Priority 1: Elementor Active Kit Global Colors (System Colors: Primary, Secondary, Text, Accent + Custom Colors).
+		if ( self::is_elementor_active() ) {
+			$kit_id       = (int) get_option( 'elementor_active_kit', 0 );
+			$kit_settings = ( $kit_id > 0 ) ? get_post_meta( $kit_id, '_elementor_page_settings', true ) : array();
+
+			// Fallback to Elementor Kits Manager runtime settings if post meta has not been saved yet.
+			if ( ( ! is_array( $kit_settings ) || ( empty( $kit_settings['system_colors'] ) && empty( $kit_settings['custom_colors'] ) ) )
+				&& class_exists( '\Elementor\Plugin' )
+				&& isset( \Elementor\Plugin::$instance->kits_manager )
+				&& is_object( \Elementor\Plugin::$instance->kits_manager )
+			) {
+				$kit_doc = method_exists( \Elementor\Plugin::$instance->kits_manager, 'get_active_kit_for_frontend' )
+					? \Elementor\Plugin::$instance->kits_manager->get_active_kit_for_frontend()
+					: ( method_exists( \Elementor\Plugin::$instance->kits_manager, 'get_active_kit' ) ? \Elementor\Plugin::$instance->kits_manager->get_active_kit() : null );
+
+				if ( is_object( $kit_doc ) && method_exists( $kit_doc, 'get_settings' ) ) {
+					$runtime_settings = $kit_doc->get_settings();
+					if ( is_array( $runtime_settings ) ) {
+						$kit_settings = $runtime_settings;
+					}
 				}
+			}
 
-				if ( is_array( $palette_list ) && ! empty( $palette_list ) ) {
-					$palette_items  = array_values( $palette_list );
-					$kadence_colors = array();
-					$count          = count( $palette_items );
-
-					$extract_hex = function ( $item ) {
-						$c = '';
-						if ( is_array( $item ) && ! empty( $item['color'] ) ) {
-							$c = sanitize_hex_color( $item['color'] );
-						} elseif ( is_string( $item ) ) {
-							$c = sanitize_hex_color( $item );
-						}
-						return $c ? strtoupper( $c ) : '';
-					};
-
-					// 1. Always include palette1 and palette2 (user accents 1 & 2).
-					if ( isset( $palette_items[0] ) ) {
-						$c1 = $extract_hex( $palette_items[0] );
-						if ( $c1 ) {
-							$kadence_colors[] = $c1;
+			if ( is_array( $kit_settings ) ) {
+				foreach ( array( 'system_colors', 'custom_colors' ) as $group_key ) {
+					if ( count( $site_colors ) >= 4 ) {
+						break;
+					}
+					if ( ! empty( $kit_settings[ $group_key ] ) && is_array( $kit_settings[ $group_key ] ) ) {
+						foreach ( $kit_settings[ $group_key ] as $el_color_item ) {
+							$raw_val = is_array( $el_color_item ) && isset( $el_color_item['color'] ) ? $el_color_item['color'] : '';
+							$hex     = self::normalize_hex_color( $raw_val );
+							if ( '' !== $hex && ! in_array( $hex, $site_colors, true ) ) {
+								$site_colors[] = $hex;
+							}
+							if ( count( $site_colors ) >= 4 ) {
+								break;
+							}
 						}
 					}
-					if ( isset( $palette_items[1] ) ) {
-						$c2 = $extract_hex( $palette_items[1] );
-						if ( $c2 && ! in_array( $c2, $kadence_colors, true ) ) {
-							$kadence_colors[] = $c2;
-						}
-					}
+				}
+			}
 
-					// 2. For the 3rd theme color, scan remaining slots (palette3..palette9),
-					// skipping Kadence default typography and neutral background colors.
-					$kadence_neutrals = array(
-						'#1A202C', '#2D3748', '#4A5568', '#718096', '#A0AEC0',
-						'#CBD5E0', '#E2E8F0', '#EDF2F7', '#F7FAFC', '#FFFFFF', '#FFF',
-						'#000000', '#000',
-					);
-
-					for ( $i = 2; $i < $count; $i++ ) {
-						$ci = $extract_hex( $palette_items[ $i ] );
-						if ( ! $ci ) {
-							continue;
+			// Legacy Elementor scheme color fallback.
+			if ( empty( $site_colors ) ) {
+				$legacy_scheme = get_option( 'elementor_scheme_color' );
+				if ( is_array( $legacy_scheme ) ) {
+					foreach ( $legacy_scheme as $legacy_val ) {
+						$hex = self::normalize_hex_color( $legacy_val );
+						if ( '' !== $hex && ! in_array( $hex, $site_colors, true ) ) {
+							$site_colors[] = $hex;
 						}
-						if ( in_array( $ci, $kadence_neutrals, true ) || in_array( $ci, $kadence_colors, true ) ) {
-							continue;
-						}
-						$kadence_colors[] = $ci;
-						if ( count( $kadence_colors ) >= 3 ) {
+						if ( count( $site_colors ) >= 4 ) {
 							break;
 						}
-					}
-
-					if ( ! empty( $kadence_colors ) ) {
-						$theme_colors = $kadence_colors;
 					}
 				}
 			}
 		}
 
-		// 2. Active Child Theme & Parent Theme style.css / functions.php CSS custom properties if needed.
-		if ( count( $theme_colors ) < 3 ) {
+		// Priority 2: Kadence Global Palette (extract up to 4 distinct brand/accent colors).
+		if ( count( $site_colors ) < 4 ) {
+			$kadence_raw = get_option( 'kadence_global_palette' );
+			if ( empty( $kadence_raw ) ) {
+				$kadence_raw = get_theme_mod( 'kadence_global_palette' );
+			}
+			if ( empty( $kadence_raw ) ) {
+				$kadence_raw = get_theme_mod( 'palette' );
+			}
+
+			if ( ! empty( $kadence_raw ) ) {
+				$decoded = is_string( $kadence_raw ) ? json_decode( $kadence_raw, true ) : $kadence_raw;
+				if ( is_array( $decoded ) ) {
+					if ( ! empty( $decoded['active'] ) && ! empty( $decoded[ $decoded['active'] ] ) && is_array( $decoded[ $decoded['active'] ] ) ) {
+						$palette_list = $decoded[ $decoded['active'] ];
+					} elseif ( ! empty( $decoded['palette'] ) && is_array( $decoded['palette'] ) ) {
+						$palette_list = $decoded['palette'];
+					} else {
+						$palette_list = $decoded;
+					}
+
+					if ( is_array( $palette_list ) && ! empty( $palette_list ) ) {
+						$palette_items = array_values( $palette_list );
+						$extract_hex   = function ( $item ) {
+							if ( is_array( $item ) && ! empty( $item['color'] ) ) {
+								return self::normalize_hex_color( $item['color'] );
+							}
+							if ( is_string( $item ) ) {
+								return self::normalize_hex_color( $item );
+							}
+							return '';
+						};
+
+						$kadence_soft_neutrals = array(
+							'#718096', '#A0AEC0', '#CBD5E0', '#E2E8F0', '#EDF2F7', '#F7FAFC', '#FFFFFF',
+						);
+
+						// First pass: Primary accents (palette1, palette2) + distinct brand/strong colors.
+						foreach ( $palette_items as $idx => $p_item ) {
+							$ci = $extract_hex( $p_item );
+							if ( '' === $ci || in_array( $ci, $site_colors, true ) ) {
+								continue;
+							}
+							if ( $idx >= 2 && in_array( $ci, $kadence_soft_neutrals, true ) ) {
+								continue;
+							}
+							$site_colors[] = $ci;
+							if ( count( $site_colors ) >= 4 ) {
+								break;
+							}
+						}
+
+						// Second pass: If still < 4, allow remaining non-white palette colors.
+						if ( count( $site_colors ) < 4 ) {
+							foreach ( $palette_items as $p_item ) {
+								$ci = $extract_hex( $p_item );
+								if ( '' !== $ci && ! in_array( $ci, $light_neutrals, true ) && ! in_array( $ci, $site_colors, true ) ) {
+									$site_colors[] = $ci;
+								}
+								if ( count( $site_colors ) >= 4 ) {
+									break;
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+
+		// Priority 3A: Theme.json Global Settings (theme & custom palettes).
+		if ( count( $site_colors ) < 4 && function_exists( 'wp_get_global_settings' ) ) {
+			foreach ( array( 'theme', 'custom' ) as $origin ) {
+				if ( count( $site_colors ) >= 4 ) {
+					break;
+				}
+				$fse_palette = wp_get_global_settings( array( 'color', 'palette', $origin ) );
+				if ( ! empty( $fse_palette ) && is_array( $fse_palette ) ) {
+					foreach ( $fse_palette as $c ) {
+						$hex = is_array( $c ) && ! empty( $c['color'] ) ? self::normalize_hex_color( $c['color'] ) : '';
+						if ( '' !== $hex && ! in_array( $hex, $light_neutrals, true ) && ! in_array( $hex, $site_colors, true ) ) {
+							$site_colors[] = $hex;
+						}
+						if ( count( $site_colors ) >= 4 ) {
+							break;
+						}
+					}
+				}
+			}
+		}
+
+		// Priority 3B: Astra Global Palette & Customizer theme_mods.
+		if ( count( $site_colors ) < 4 ) {
+			$astra_settings = get_option( 'astra-settings' );
+			if ( is_array( $astra_settings ) && ! empty( $astra_settings['global-color-palette']['palette'] ) && is_array( $astra_settings['global-color-palette']['palette'] ) ) {
+				foreach ( $astra_settings['global-color-palette']['palette'] as $ast_color ) {
+					$hex = self::normalize_hex_color( $ast_color );
+					if ( '' !== $hex && ! in_array( $hex, $light_neutrals, true ) && ! in_array( $hex, $site_colors, true ) ) {
+						$site_colors[] = $hex;
+					}
+					if ( count( $site_colors ) >= 4 ) {
+						break;
+					}
+				}
+			}
+		}
+
+		if ( count( $site_colors ) < 4 ) {
+			$all_mods = get_theme_mods();
+			if ( ! empty( $all_mods ) && is_array( $all_mods ) ) {
+				foreach ( $all_mods as $mod_key => $mod_val ) {
+					if ( is_string( $mod_val ) && preg_match( '/(?:palette|primary|secondary|accent|brand|heading|text|link|color)/i', (string) $mod_key ) ) {
+						$hex = self::normalize_hex_color( $mod_val );
+						if ( '' !== $hex && ! in_array( $hex, $light_neutrals, true ) && ! in_array( $hex, $site_colors, true ) ) {
+							$site_colors[] = $hex;
+						}
+						if ( count( $site_colors ) >= 4 ) {
+							break;
+						}
+					}
+				}
+			}
+		}
+
+		// Priority 3C: Active Child Theme & Parent Theme style.css :root hex variables.
+		if ( count( $site_colors ) < 4 ) {
 			$css_paths = array();
 			if ( function_exists( 'get_stylesheet_directory' ) ) {
 				$css_paths[] = get_stylesheet_directory() . '/style.css';
@@ -322,18 +501,15 @@ class NTV_Settings {
 
 			foreach ( $css_paths as $css_path ) {
 				if ( file_exists( $css_path ) && is_readable( $css_path ) ) {
-					$css_content = file_get_contents( $css_path, false, null, 0, 40000 );
+					$css_content = file_get_contents( $css_path, false, null, 0, 50000 );
 					if ( ! empty( $css_content ) ) {
-						if ( preg_match_all( '/--(?:global-palette\d?|primary|accent|brand|theme-color)[a-zA-Z0-9_-]*\s*:\s*(#[a-fA-F0-9]{3,8})/i', $css_content, $matches ) ) {
-							foreach ( $matches[1] as $hex ) {
-								$sanitized = sanitize_hex_color( $hex );
-								if ( $sanitized ) {
-									$upper = strtoupper( $sanitized );
-									if ( ! in_array( $upper, array( '#FFFFFF', '#FFF', '#F7FAFC' ), true ) && ! in_array( $upper, $theme_colors, true ) ) {
-										$theme_colors[] = $upper;
-									}
+						if ( preg_match_all( '/--(?:e-global-color|global-palette|ast-global-color|wd-primary|primary|secondary|accent|brand|theme|color)[a-zA-Z0-9_-]*\s*:\s*(#[a-fA-F0-9]{3,8})/i', $css_content, $matches ) ) {
+							foreach ( $matches[1] as $raw_hex ) {
+								$hex = self::normalize_hex_color( $raw_hex );
+								if ( '' !== $hex && ! in_array( $hex, $light_neutrals, true ) && ! in_array( $hex, $site_colors, true ) ) {
+									$site_colors[] = $hex;
 								}
-								if ( count( $theme_colors ) >= 3 ) {
+								if ( count( $site_colors ) >= 4 ) {
 									break 2;
 								}
 							}
@@ -343,147 +519,162 @@ class NTV_Settings {
 			}
 		}
 
-		// 3. Check theme_mods for any stored color hex values if needed.
-		if ( count( $theme_colors ) < 3 ) {
-			$all_mods = get_theme_mods();
-			if ( ! empty( $all_mods ) && is_array( $all_mods ) ) {
-				foreach ( $all_mods as $mod_key => $mod_val ) {
-					if ( is_string( $mod_val ) && preg_match( '/^#[a-fA-F0-9]{3,8}$/', $mod_val ) ) {
-						if ( preg_match( '/(?:palette|primary|accent|brand|link_color)/i', $mod_key ) ) {
-							$upper = strtoupper( sanitize_hex_color( $mod_val ) );
-							if ( $upper && ! in_array( $upper, array( '#FFFFFF', '#FFF', '#F7FAFC' ), true ) && ! in_array( $upper, $theme_colors, true ) ) {
-								$theme_colors[] = $upper;
-							}
-							if ( count( $theme_colors ) >= 3 ) {
-								break;
-							}
-						}
-					}
+		// Ensure up to 4 site colors when minimal theme had fewer or zero colors detected.
+		if ( empty( $site_colors ) ) {
+			$site_colors = array( '#0066FF', '#1E293B', '#475569', '#0EA5E9' );
+		} elseif ( count( $site_colors ) < 4 ) {
+			$base_hsl = self::hex_to_hsl( $site_colors[0] );
+			$fillers  = array(
+				strtoupper( self::hsl_to_hex( $base_hsl['h'], min( 0.85, max( 0.45, $base_hsl['s'] * 0.85 ) ), max( 0.22, min( 0.36, $base_hsl['l'] * 0.65 ) ) ) ),
+				'#1E293B',
+				'#475569',
+				strtoupper( self::hsl_to_hex( fmod( $base_hsl['h'] + 18.0, 360.0 ), min( 0.90, max( 0.55, $base_hsl['s'] ) ), max( 0.38, min( 0.56, $base_hsl['l'] ) ) ) ),
+			);
+			foreach ( $fillers as $filler ) {
+				if ( ! in_array( $filler, $site_colors, true ) ) {
+					$site_colors[] = $filler;
+				}
+				if ( count( $site_colors ) >= 4 ) {
+					break;
 				}
 			}
 		}
+		$site_colors = array_slice( $site_colors, 0, 4 );
 
-		// 4. WP Block Theme / Full Site Editing (FSE) theme.json palette if needed.
-		if ( count( $theme_colors ) < 3 && function_exists( 'wp_get_global_settings' ) ) {
-			$fse_custom = wp_get_global_settings( array( 'color', 'palette', 'custom' ) );
-			if ( ! empty( $fse_custom ) && is_array( $fse_custom ) ) {
-				foreach ( $fse_custom as $c ) {
-					if ( ! empty( $c['color'] ) ) {
-						$upper = strtoupper( sanitize_hex_color( $c['color'] ) );
-						if ( $upper && ! in_array( $upper, array( '#FFFFFF', '#FFF', '#F7FAFC' ), true ) && ! in_array( $upper, $theme_colors, true ) ) {
-							$theme_colors[] = $upper;
-						}
-						if ( count( $theme_colors ) >= 3 ) {
-							break;
-						}
-					}
-				}
-			}
-		}
-
-		// Ensure exactly 3 theme colors: if still fewer than 3, generate the harmonious 2nd cyan/blue shade.
-		if ( count( $theme_colors ) < 3 ) {
-			if ( ! empty( $theme_colors[0] ) ) {
-				$primary_hsl = self::hex_to_hsl( $theme_colors[0] );
-				$h = (float) $primary_hsl['h'];
-				if ( $h >= 170.0 && $h <= 225.0 ) {
-					$gen_3rd = '#008EC4';
-				} else {
-					$h_alt   = fmod( $h + 20.0, 360.0 );
-					$gen_3rd = strtoupper( self::hsl_to_hex( $h_alt, min( 1.0, max( 0.70, $primary_hsl['s'] ) ), max( 0.35, min( 0.55, $primary_hsl['l'] * 0.9 ) ) ) );
-				}
-				if ( ! in_array( $gen_3rd, $theme_colors, true ) ) {
-					$theme_colors[] = $gen_3rd;
-				} elseif ( ! in_array( '#008EC4', $theme_colors, true ) ) {
-					$theme_colors[] = '#008EC4';
-				} elseif ( ! in_array( '#0096C7', $theme_colors, true ) ) {
-					$theme_colors[] = '#0096C7';
-				}
-			} else {
-				$theme_colors = array( '#00A8E8', '#4A4A4A', '#008EC4' );
-			}
-		}
-
-		// Fallback curated 3 primary/accent colors if none detected.
-		if ( empty( $theme_colors ) ) {
-			$theme_colors = array( '#0047FF', '#0096C7', '#4A4A4A' );
-		}
-		$theme_colors = array_slice( $theme_colors, 0, 3 );
-
-		// 5. Smart Color Suggestion Engine (Colors #4 and #5) using HSL color harmony theory.
-		$primary_hex = ! empty( $theme_colors[0] ) ? $theme_colors[0] : '#00A8E8';
+		// 4. Dynamic Smart Complementary Colors (2 Suggested Colors) from $site_colors[0] via HSL math.
+		$primary_hex = $site_colors[0];
 		$hsl         = self::hex_to_hsl( $primary_hex );
+		$base_h      = (float) $hsl['h'];
+		$base_s      = (float) $hsl['s'];
+		$base_l      = (float) $hsl['l'];
 
-		// Suggestion 1: Warm Amber / Gold Craft Accent (shift hue by +165 degrees, saturation 82%, lightness 50%)
-		$h_warm = fmod( (float) $hsl['h'] + 165.0, 360.0 );
-		if ( $h_warm < 0 ) {
-			$h_warm += 360.0;
+		// If $site_colors[0] is completely achromatic (pure gray/black), check if another site color has hue for richer harmony.
+		if ( $base_s < 0.08 ) {
+			foreach ( $site_colors as $sc ) {
+				$sc_hsl = self::hex_to_hsl( $sc );
+				if ( $sc_hsl['s'] >= 0.12 ) {
+					$base_h = (float) $sc_hsl['h'];
+					$base_s = (float) $sc_hsl['s'];
+					$base_l = (float) $sc_hsl['l'];
+					break;
+				}
+			}
 		}
-		if ( $h_warm >= 340.0 || $h_warm <= 20.0 ) {
-			$h_warm = 42.0; // Rich warm gold / amber
-		}
-		$color_sug1 = strtoupper( self::hsl_to_hex( $h_warm, 0.82, 0.50 ) );
 
-		// Suggestion 2: Soft Emerald / Mint Accent (shift hue by -38 degrees, saturation 74%, lightness 43%)
-		$h_analog = fmod( (float) $hsl['h'] - 38.0 + 360.0, 360.0 );
-		if ( $h_analog < 0 ) {
-			$h_analog += 360.0;
-		}
-		$color_sug2 = strtoupper( self::hsl_to_hex( $h_analog, 0.74, 0.43 ) );
+		$sug1_s = max( 0.72, min( 0.88, $base_s > 0.20 ? $base_s * 1.05 : 0.80 ) );
+		$sug1_l = max( 0.44, min( 0.54, ( $base_l > 0.22 && $base_l < 0.78 ) ? $base_l : 0.48 ) );
 
-		// Build final 5 color objects
+		// Suggested 1: Split-Complementary / Complementary Accent.
+		$comp_offsets = array( 165.0, 180.0, 195.0, 150.0, 210.0, 135.0 );
+		$color_sug1   = '';
+		foreach ( $comp_offsets as $offset ) {
+			$candidate = strtoupper( self::hsl_to_hex( fmod( $base_h + $offset + 360.0, 360.0 ), $sug1_s, $sug1_l ) );
+			$too_close = in_array( $candidate, $site_colors, true );
+			if ( ! $too_close ) {
+				foreach ( $site_colors as $sc ) {
+					if ( self::rgb_distance( $candidate, $sc ) < 28.0 ) {
+						$too_close = true;
+						break;
+					}
+				}
+			}
+			if ( ! $too_close ) {
+				$color_sug1 = $candidate;
+				break;
+			}
+		}
+		if ( '' === $color_sug1 ) {
+			$color_sug1 = strtoupper( self::hsl_to_hex( fmod( $base_h + 180.0, 360.0 ), 0.82, 0.50 ) );
+			if ( in_array( $color_sug1, $site_colors, true ) ) {
+				$color_sug1 = strtoupper( self::hsl_to_hex( fmod( $base_h + 145.0, 360.0 ), 0.85, 0.46 ) );
+			}
+		}
+
+		// Suggested 2: Analogous / Triadic Accent (guaranteed distinct from all 4 site colors AND $color_sug1).
+		$sug2_s         = max( 0.68, min( 0.84, $base_s > 0.20 ? $base_s : 0.76 ) );
+		$sug2_l         = max( 0.40, min( 0.52, ( $base_l > 0.22 && $base_l < 0.78 ) ? $base_l * 0.94 : 0.44 ) );
+		$analog_offsets = array( -42.0, 120.0, 42.0, 240.0, -75.0, 85.0 );
+		$existing_all   = array_merge( $site_colors, array( $color_sug1 ) );
+		$color_sug2     = '';
+
+		foreach ( $analog_offsets as $offset ) {
+			$candidate = strtoupper( self::hsl_to_hex( fmod( $base_h + $offset + 360.0, 360.0 ), $sug2_s, $sug2_l ) );
+			$too_close = in_array( $candidate, $existing_all, true );
+			if ( ! $too_close ) {
+				foreach ( $existing_all as $ec ) {
+					if ( self::rgb_distance( $candidate, $ec ) < 28.0 ) {
+						$too_close = true;
+						break;
+					}
+				}
+			}
+			if ( ! $too_close ) {
+				$color_sug2 = $candidate;
+				break;
+			}
+		}
+		if ( '' === $color_sug2 ) {
+			$color_sug2 = strtoupper( self::hsl_to_hex( fmod( $base_h + 120.0, 360.0 ), 0.76, 0.44 ) );
+			if ( in_array( $color_sug2, $existing_all, true ) ) {
+				$color_sug2 = strtoupper( self::hsl_to_hex( fmod( $base_h + 240.0, 360.0 ), 0.78, 0.46 ) );
+			}
+		}
+
+		// Build final 6 color objects (4 site colors + 2 dynamic suggested colors).
 		$palette = array();
-		foreach ( $theme_colors as $tc ) {
+		foreach ( $site_colors as $tc ) {
 			$palette[] = array(
 				'color' => $tc,
 				'type'  => 'theme',
-				'label' => __( 'رنگ قالب', 'nativly' ),
+				'label' => __( 'رنگ سایت / قالب', 'nativly' ),
 			);
 		}
 		$palette[] = array(
 			'color' => $color_sug1,
 			'type'  => 'suggested',
-			'label' => __( 'پیشنهاد هوشمند متناسب با پالت سایت شما', 'nativly' ),
+			'label' => __( 'پیشنهاد هوشمند مکمل متناسب با پالت سایت شما', 'nativly' ),
 		);
 		$palette[] = array(
 			'color' => $color_sug2,
 			'type'  => 'suggested',
-			'label' => __( 'پیشنهاد هوشمند متناسب با پالت سایت شما', 'nativly' ),
+			'label' => __( 'پیشنهاد هوشمند هماهنگ متناسب با پالت سایت شما', 'nativly' ),
 		);
 
 		return $palette;
 	}
 
 	/**
-	 * Render 3 theme swatches + divider + sparkle badge + 2 suggested swatches.
+	 * Render up to 4 site color circles + vertical divider | + sparkle ✨ + 2 suggested color circles (6 swatches total).
 	 *
 	 * @param array<int, array{color: string, type: string, label: string}> $site_palette Palette list.
 	 * @return void
 	 */
 	public static function render_palette_swatches( $site_palette ) {
-		// 1. Theme Color Swatches (First 3)
+		// 1. Site / Theme Color Swatches (Up to 4)
 		foreach ( $site_palette as $p_item ) {
 			$color_hex  = is_array( $p_item ) ? $p_item['color'] : $p_item;
 			$color_type = is_array( $p_item ) && isset( $p_item['type'] ) ? $p_item['type'] : 'theme';
 			if ( 'theme' !== $color_type ) {
 				continue;
 			}
-			$swatch_title = sprintf( __( 'رنگ قالب: %s', 'nativly' ), $color_hex );
+			/* translators: %s: Hex color code */
+			$swatch_title = sprintf( __( 'رنگ سایت: %s', 'nativly' ), $color_hex );
 			?>
 			<button type="button" class="ntv-inline-swatch" data-color="<?php echo esc_attr( $color_hex ); ?>" style="background-color: <?php echo esc_attr( $color_hex ); ?>;" title="<?php echo esc_attr( $swatch_title ); ?>" aria-label="<?php echo esc_attr( $swatch_title ); ?>"></button>
 			<?php
 		}
 		?>
-		<span class="ntv-swatch-divider" style="width:1px;height:20px;background:#dcdcde;margin:0 4px;display:inline-block;flex-shrink:0;"></span>
-		<span class="ntv-suggested-label" title="<?php esc_attr_e( 'رنگ‌های پیشنهادی متناسب با پالت سایت شما', 'nativly' ); ?>" style="font-size:14px;line-height:1;display:inline-flex;align-items:center;margin-left:2px;cursor:default;">✨</span>
+		<span class="ntv-swatch-divider" aria-hidden="true">|</span>
+		<span class="ntv-suggested-label" title="<?php esc_attr_e( 'رنگ‌های پیشنهادی مکمل متناسب با پالت سایت شما', 'nativly' ); ?>">✨</span>
 		<?php
-		// 2. Suggested Harmonious Color Swatches (Next 2)
+		// 2. Suggested Harmonious Color Swatches (2 dynamic colors)
 		foreach ( $site_palette as $p_item ) {
 			$color_hex  = is_array( $p_item ) ? $p_item['color'] : $p_item;
 			$color_type = is_array( $p_item ) && isset( $p_item['type'] ) ? $p_item['type'] : 'theme';
 			if ( 'suggested' !== $color_type ) {
 				continue;
 			}
+			/* translators: %s: Hex color code */
 			$swatch_title = sprintf( __( 'پیشنهاد هوشمند متناسب با پالت سایت شما: %s', 'nativly' ), $color_hex );
 			?>
 			<button type="button" class="ntv-inline-swatch ntv-swatch-suggested" data-color="<?php echo esc_attr( $color_hex ); ?>" style="background-color: <?php echo esc_attr( $color_hex ); ?>;" title="<?php echo esc_attr( $swatch_title ); ?>" aria-label="<?php echo esc_attr( $swatch_title ); ?>"></button>
@@ -749,6 +940,7 @@ class NTV_Settings {
 		$clean['glass_blur']          = isset( $input['glass_blur'] ) ? min( 100, max( 0, absint( $input['glass_blur'] ) ) ) : 50;
 		$clean['glass_opacity']       = isset( $input['glass_opacity'] ) ? floatval( $input['glass_opacity'] ) : 0.82;
 		$clean['border_radius']       = isset( $input['border_radius'] ) ? min( 100, max( 0, absint( $input['border_radius'] ) ) ) : 100;
+		$clean['pill_border_radius']  = isset( $input['pill_border_radius'] ) ? min( 100, max( 0, absint( $input['pill_border_radius'] ) ) ) : 100;
 
 		// Navbar Width Mode.
 		$clean['navbar_width_mode']   = in_array( $input['navbar_width_mode'] ?? '', array( 'auto', 'full', 'custom' ), true ) ? $input['navbar_width_mode'] : 'auto';
@@ -759,8 +951,10 @@ class NTV_Settings {
 		$clean['body_bottom_padding'] = isset( $input['body_bottom_padding'] ) ? absint( $input['body_bottom_padding'] ) : 85;
 
 		// 3. Theme & Native App Feel.
-		$clean['hide_theme_header']      = ! empty( $input['hide_theme_header'] ) ? 1 : 0;
-		$clean['header_hiding_preset']   = sanitize_key( $input['header_hiding_preset'] ?? 'kadence' );
+		$hide_header                     = ( ! empty( $input['hide_theme_header'] ) || ! empty( $input['hide_mobile_header'] ) ) ? 1 : 0;
+		$clean['hide_theme_header']      = $hide_header;
+		$clean['hide_mobile_header']     = $hide_header;
+		$clean['header_hiding_preset']   = sanitize_key( $input['header_hiding_preset'] ?? 'auto' );
 		$clean['custom_header_selector'] = sanitize_text_field( $input['custom_header_selector'] ?? '' );
 		$clean['hide_header_device']     = in_array( $input['hide_header_device'] ?? '', array( 'mobile', 'mobile_tablet', 'all' ), true ) ? $input['hide_header_device'] : 'mobile';
 
@@ -942,7 +1136,7 @@ class NTV_Settings {
 					</div>
 					<div>
 						<h1 class="ntv-admin-title">Nativly</h1>
-						<p class="ntv-admin-tagline"><?php esc_html_e( 'تبدیل وردپرس به اپلیکیشن بومی با نوبار گسترش‌پذیر شیشه‌ای و PWA', 'nativly' ); ?> <span class="ntv-version-tag">v<?php echo esc_html( NTV_VERSION ); ?></span></p>
+						<p class="ntv-admin-tagline"><?php esc_html_e( 'تبدیل وردپرس به اپلیکیشن بومی با نوبار گسترش‌پذیر شیشه‌ای و PWA', 'nativly' ); ?> <span class="ntv-version-tag">v<?php echo esc_html( defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.2.0' ); ?></span></p>
 					</div>
 				</div>
 				<div class="ntv-header-actions">
@@ -1147,7 +1341,7 @@ class NTV_Settings {
 											</div>
 											<input type="hidden" name="ntv_settings[active_pill_bg]" id="ntv-active-pill-bg" value="<?php echo esc_attr( $settings['active_pill_bg'] ); ?>">
 										</div>
-										<div class="ntv-color-row-swatches">
+										<div class="ntv-color-row-swatches ntv-inline-swatches">
 											<?php self::render_palette_swatches( $site_palette ); ?>
 										</div>
 									</div>
@@ -1166,7 +1360,7 @@ class NTV_Settings {
 											</div>
 											<input type="hidden" name="ntv_settings[active_text_color]" id="ntv-active-text-color" value="<?php echo esc_attr( $settings['active_text_color'] ); ?>">
 										</div>
-										<div class="ntv-color-row-swatches">
+										<div class="ntv-color-row-swatches ntv-inline-swatches">
 											<?php self::render_palette_swatches( $site_palette ); ?>
 										</div>
 									</div>
@@ -1185,7 +1379,7 @@ class NTV_Settings {
 											</div>
 											<input type="hidden" name="ntv_settings[inactive_icon_color]" id="ntv-inactive-icon-color" value="<?php echo esc_attr( $settings['inactive_icon_color'] ); ?>">
 										</div>
-										<div class="ntv-color-row-swatches">
+										<div class="ntv-color-row-swatches ntv-inline-swatches">
 											<?php self::render_palette_swatches( $site_palette ); ?>
 										</div>
 									</div>
@@ -1204,7 +1398,7 @@ class NTV_Settings {
 											</div>
 											<input type="hidden" name="ntv_settings[glass_bg_color]" id="ntv-glass-bg-color" value="<?php echo esc_attr( $settings['glass_bg_color'] ); ?>">
 										</div>
-										<div class="ntv-color-row-swatches">
+										<div class="ntv-color-row-swatches ntv-inline-swatches">
 											<?php self::render_palette_swatches( $site_palette ); ?>
 										</div>
 									</div>
@@ -1223,7 +1417,7 @@ class NTV_Settings {
 											</div>
 											<input type="hidden" name="ntv_settings[glass_border_color]" id="ntv-glass-border-color" value="<?php echo esc_attr( $settings['glass_border_color'] ); ?>">
 										</div>
-										<div class="ntv-color-row-swatches">
+										<div class="ntv-color-row-swatches ntv-inline-swatches">
 											<?php self::render_palette_swatches( $site_palette ); ?>
 										</div>
 									</div>
@@ -1243,6 +1437,13 @@ class NTV_Settings {
 									$radius_percent = 100;
 								} else {
 									$radius_percent = min( 100, max( 0, $radius_raw ) );
+								}
+
+								$pill_radius_raw = isset( $settings['pill_border_radius'] ) ? (int) $settings['pill_border_radius'] : 100;
+								if ( $pill_radius_raw > 100 ) {
+									$pill_radius_percent = 100;
+								} else {
+									$pill_radius_percent = min( 100, max( 0, $pill_radius_raw ) );
 								}
 
 								$offset_raw = isset( $settings['mobile_bottom_offset'] ) ? (int) $settings['mobile_bottom_offset'] : 25;
@@ -1266,13 +1467,24 @@ class NTV_Settings {
 									</div>
 									<div class="ntv-slider-row">
 										<div class="ntv-slider-label">
-											<label for="ntv-border-radius"><?php esc_html_e( 'گردی گوشه‌ها (Border Radius):', 'nativly' ); ?></label>
+											<label for="ntv-border-radius"><?php esc_html_e( 'گردی گوشه‌های کادر نوبار (Navbar Radius):', 'nativly' ); ?></label>
 										</div>
 										<div class="ntv-slider-control">
 											<input type="range" name="ntv_settings[border_radius]" id="ntv-border-radius" min="0" max="100" step="1" value="<?php echo esc_attr( (string) $radius_percent ); ?>" class="ntv-slider">
 										</div>
 										<div class="ntv-slider-badge-wrap">
 											<span class="ntv-slider-val-badge" id="ntv-radius-val"><?php echo esc_html( (string) $radius_percent ); ?>%</span>
+										</div>
+									</div>
+									<div class="ntv-slider-row">
+										<div class="ntv-slider-label">
+											<label for="ntv-pill-border-radius"><?php esc_html_e( 'گردی گوشه‌های کپسول فعال (Active Pill Radius):', 'nativly' ); ?></label>
+										</div>
+										<div class="ntv-slider-control">
+											<input type="range" name="ntv_settings[pill_border_radius]" id="ntv-pill-border-radius" min="0" max="100" step="1" value="<?php echo esc_attr( (string) $pill_radius_percent ); ?>" class="ntv-slider">
+										</div>
+										<div class="ntv-slider-badge-wrap">
+											<span class="ntv-slider-val-badge" id="ntv-pill-radius-val"><?php echo esc_html( (string) $pill_radius_percent ); ?>%</span>
 										</div>
 									</div>
 									<div class="ntv-slider-row">
@@ -1345,25 +1557,26 @@ class NTV_Settings {
 								<p class="ntv-card-subtitle"><?php esc_html_e( 'برای تبدیل کامل وبسایت به اپلیکیشن، هدر سنگین قالب را در موبایل مخفی کنید تا کاربر فقط محتوای بومی را ببیند:', 'nativly' ); ?></p>
 
 								<label class="ntv-switch-label">
-									<input type="checkbox" name="ntv_settings[hide_theme_header]" value="1" <?php checked( $settings['hide_theme_header'], 1 ); ?>>
-									<span><?php esc_html_e( 'مخفی‌سازی هدر قالب در دستگاه‌های موبایل', 'nativly' ); ?></span>
+									<input type="checkbox" name="ntv_settings[hide_theme_header]" value="1" <?php checked( ! empty( $settings['hide_theme_header'] ) || ! empty( $settings['hide_mobile_header'] ) ); ?>>
+									<span><?php esc_html_e( 'حذف هدر موبایل قالب (پشتیبانی کامل از Elementor، Elementor Pro و قالب‌های محبوب)', 'nativly' ); ?></span>
 								</label>
 
 								<div class="ntv-mt-3">
 									<div class="ntv-field-group">
-										<label><?php esc_html_e( 'پریست شناسایی خودکار قالب:', 'nativly' ); ?></label>
+										<label><?php esc_html_e( 'پریست شناسایی خودکار قالب و صفحه‌ساز:', 'nativly' ); ?></label>
 										<select name="ntv_settings[header_hiding_preset]" class="regular-text">
-											<option value="kadence" <?php selected( $settings['header_hiding_preset'], 'kadence' ); ?>>Kadence Theme</option>
+											<option value="auto" <?php selected( $settings['header_hiding_preset'], 'auto' ); ?>><?php esc_html_e( 'شناسایی خودکار همه قالب‌ها و المنتور (Elementor / Pro / EHF / Kadence / Astra / WoodMart)', 'nativly' ); ?></option>
+											<option value="elementor_pro" <?php selected( $settings['header_hiding_preset'], 'elementor_pro' ); ?>>Elementor &amp; Elementor Pro Header Theme Builder</option>
 											<option value="hello_elementor" <?php selected( $settings['header_hiding_preset'], 'hello_elementor' ); ?>>Hello Elementor</option>
-											<option value="elementor_pro" <?php selected( $settings['header_hiding_preset'], 'elementor_pro' ); ?>>Elementor Pro Header Theme Builder</option>
-											<option value="astra_gp" <?php selected( $settings['header_hiding_preset'], 'astra_gp' ); ?>>Astra / GeneratePress</option>
+											<option value="kadence" <?php selected( $settings['header_hiding_preset'], 'kadence' ); ?>>Kadence Theme</option>
+											<option value="astra_gp" <?php selected( $settings['header_hiding_preset'], 'astra_gp' ); ?>>Astra / GeneratePress / WoodMart</option>
 											<option value="custom" <?php selected( $settings['header_hiding_preset'], 'custom' ); ?>><?php esc_html_e( 'سلکتور سفارشی CSS', 'nativly' ); ?></option>
 										</select>
 									</div>
 
 									<div class="ntv-field-group ntv-mt-2">
-										<label><?php esc_html_e( 'کلاس یا سلکتور اختصاصی هدر (در صورت نیاز):', 'nativly' ); ?></label>
-										<input type="text" name="ntv_settings[custom_header_selector]" value="<?php echo esc_attr( $settings['custom_header_selector'] ); ?>" class="large-text" placeholder=".site-header, header#masthead">
+										<label><?php esc_html_e( 'کلاس یا سلکتور اختصاصی هدر (در صورت نیاز به افزودن سلکتور اضافی):', 'nativly' ); ?></label>
+										<input type="text" name="ntv_settings[custom_header_selector]" value="<?php echo esc_attr( $settings['custom_header_selector'] ); ?>" class="large-text" placeholder=".my-custom-header, header#masthead">
 									</div>
 								</div>
 							</div>
@@ -1477,7 +1690,7 @@ class NTV_Settings {
 										<div class="ntv-color-row-controls">
 											<input type="text" name="ntv_settings[theme_color]" id="ntv-pwa-theme-color" value="<?php echo esc_attr( $settings['theme_color'] ); ?>" class="ntv-color-picker" data-default-color="">
 										</div>
-										<div class="ntv-color-row-swatches">
+										<div class="ntv-color-row-swatches ntv-inline-swatches">
 											<?php self::render_palette_swatches( $pwa_site_palette ); ?>
 										</div>
 									</div>
@@ -1491,7 +1704,7 @@ class NTV_Settings {
 										<div class="ntv-color-row-controls">
 											<input type="text" name="ntv_settings[background_color]" id="ntv-pwa-bg-color-field" value="<?php echo esc_attr( $settings['background_color'] ); ?>" class="ntv-color-picker" data-default-color="#ffffff">
 										</div>
-										<div class="ntv-color-row-swatches">
+										<div class="ntv-color-row-swatches ntv-inline-swatches">
 											<?php self::render_palette_swatches( $pwa_site_palette ); ?>
 										</div>
 									</div>
@@ -1576,7 +1789,7 @@ class NTV_Settings {
 											</div>
 											<input type="hidden" name="ntv_settings[pwa_bg_color]" id="ntv-pwa-bg-color" value="<?php echo esc_attr( $settings['pwa_bg_color'] ); ?>">
 										</div>
-										<div class="ntv-color-row-swatches">
+										<div class="ntv-color-row-swatches ntv-inline-swatches">
 											<?php self::render_palette_swatches( $pwa_site_palette ); ?>
 										</div>
 									</div>
@@ -1595,7 +1808,7 @@ class NTV_Settings {
 											</div>
 											<input type="hidden" name="ntv_settings[pwa_text_color]" id="ntv-pwa-text-color" value="<?php echo esc_attr( $settings['pwa_text_color'] ); ?>">
 										</div>
-										<div class="ntv-color-row-swatches">
+										<div class="ntv-color-row-swatches ntv-inline-swatches">
 											<?php self::render_palette_swatches( $pwa_site_palette ); ?>
 										</div>
 									</div>
@@ -1614,7 +1827,7 @@ class NTV_Settings {
 											</div>
 											<input type="hidden" name="ntv_settings[pwa_btn_bg]" id="ntv-pwa-btn-bg" value="<?php echo esc_attr( $settings['pwa_btn_bg'] ); ?>">
 										</div>
-										<div class="ntv-color-row-swatches">
+										<div class="ntv-color-row-swatches ntv-inline-swatches">
 											<?php self::render_palette_swatches( $pwa_site_palette ); ?>
 										</div>
 									</div>
@@ -1633,7 +1846,7 @@ class NTV_Settings {
 											</div>
 											<input type="hidden" name="ntv_settings[pwa_btn_text]" id="ntv-pwa-btn-text" value="<?php echo esc_attr( $settings['pwa_btn_text'] ); ?>">
 										</div>
-										<div class="ntv-color-row-swatches">
+										<div class="ntv-color-row-swatches ntv-inline-swatches">
 											<?php self::render_palette_swatches( $pwa_site_palette ); ?>
 										</div>
 									</div>
