@@ -100,7 +100,7 @@ class NTV_Activator {
 		$home_url   = function_exists( 'home_url' ) ? home_url( '/' ) : '/';
 
 		self::$defaults = array(
-			'_version'                  => defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.2.0',
+			'_version'                  => defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.0',
 
 			// Navigation items source: 'custom' or 'wp_menu'.
 			'menu_source'               => 'custom',
@@ -177,17 +177,26 @@ class NTV_Activator {
 			'more_menu_items'           => array(),
 
 			// Style & Glassmorphic Appearance.
-			'style_preset'              => 'dark_liquid_pill',
-			'active_preset'             => 'dark_liquid',
-			'active_pill_bg'            => '#0047FF',
+			'style_preset'              => 'frosted_dark',
+			'active_preset'             => 'frosted_dark',
+			'preset_style'              => 'frosted_dark',
+			'active_pill_bg'            => '#0066FF',
 			'active_text_color'         => '#FFFFFF',
-			'inactive_icon_color'       => 'rgba(255, 255, 255, 0.7)',
-			'glass_bg_color'            => 'rgba(18, 18, 24, 0.82)',
+			'inactive_icon_color'       => 'rgba(255, 255, 255, 0.72)',
+			'glass_bg_color'            => 'rgba(18, 20, 28, 0.86)',
 			'glass_border_color'        => 'rgba(255, 255, 255, 0.12)',
-			'glass_opacity'             => 0.82,
+			'glass_opacity'             => 0.86,
 			'glass_blur'                => 50,
+			'blur_unit'                 => '%',
 			'border_radius'             => 100,
+			'radius_unit'               => '%',
 			'pill_border_radius'        => 100,
+			'pill_radius_unit'          => '%',
+
+			// Typography & Custom Font.
+			'font_mode'                 => 'site',
+			'custom_font_url'           => '',
+			'custom_font_name'          => '',
 
 			// Navbar Width Control: 'auto' (capsule), 'full' (calc(100% - 32px)), 'custom'.
 			'navbar_width_mode'         => 'auto',
@@ -196,6 +205,7 @@ class NTV_Activator {
 			// Desktop Layout Protection: default 'hidden' leaves desktop 100% untouched.
 			'desktop_position'          => 'hidden',
 			'mobile_bottom_offset'      => 25,
+			'bottom_offset_unit'        => '%',
 			'body_bottom_padding'       => 85,
 
 			// Theme Header Hiding & Native App Feel.

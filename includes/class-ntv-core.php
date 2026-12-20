@@ -75,6 +75,80 @@ class NTV_Core {
 
 		// Header hiding injection in frontend wp_head.
 		add_action( 'wp_head', array( $this, 'render_header_hiding_style' ), 99 );
+
+		// Safe Font MIME Type Support (.woff2, .woff, .ttf) strictly for site administrators.
+		add_filter( 'upload_mimes', array( $this, 'allow_admin_font_upload_mimes' ) );
+		add_filter( 'wp_check_filetype_and_ext', array( $this, 'check_admin_font_filetype' ), 10, 4 );
+	}
+
+	/**
+	 * Allow WOFF2, WOFF, and TTF font uploads in WP Media Library strictly for manage_options admins.
+	 *
+	 * @param array<string,string> $mimes Allowed MIME types.
+	 * @return array<string,string> Filtered MIME types.
+	 */
+	public function allow_admin_font_upload_mimes( $mimes ) {
+		if ( ! is_array( $mimes ) || ! function_exists( 'current_user_can' ) || ! current_user_can( 'manage_options' ) ) {
+			return $mimes;
+		}
+
+		$mimes['woff2'] = 'font/woff2';
+		$mimes['woff']  = 'font/woff';
+		$mimes['ttf']   = 'font/ttf';
+
+		return $mimes;
+	}
+
+	/**
+	 * Verify actual binary magic bytes for WOFF2, WOFF, and TTF uploads when server finfo reports generic MIME.
+	 *
+	 * @param array<string,mixed> $data     Values for 'ext', 'type', and 'proper_filename'.
+	 * @param string              $file     Full path to uploaded file.
+	 * @param string              $filename The name of the file.
+	 * @param string[]|null       $mimes    Array of mime types keyed by their file extension regex.
+	 * @return array<string,mixed> Filtered filetype data.
+	 */
+	public function check_admin_font_filetype( $data, $file, $filename, $mimes ) {
+		if ( ! empty( $data['ext'] ) && ! empty( $data['type'] ) ) {
+			return $data;
+		}
+
+		if ( ! function_exists( 'current_user_can' ) || ! current_user_can( 'manage_options' ) ) {
+			return $data;
+		}
+
+		$ext      = strtolower( (string) pathinfo( (string) $filename, PATHINFO_EXTENSION ) );
+		$font_map = array(
+			'woff2' => 'font/woff2',
+			'woff'  => 'font/woff',
+			'ttf'   => 'font/ttf',
+		);
+
+		if ( ! isset( $font_map[ $ext ] ) ) {
+			return $data;
+		}
+
+		// Validate magic header signature when temporary file is readable on disk.
+		if ( ! empty( $file ) && file_exists( $file ) && is_readable( $file ) ) {
+			$header = file_get_contents( $file, false, null, 0, 4 );
+			if ( false === $header || strlen( $header ) < 4 ) {
+				return $data;
+			}
+			if ( 'woff2' === $ext && 'wOF2' !== $header ) {
+				return $data;
+			}
+			if ( 'woff' === $ext && 'wOFF' !== $header ) {
+				return $data;
+			}
+			if ( 'ttf' === $ext && ! in_array( $header, array( "\x00\x01\x00\x00", 'true', 'typ1', 'OTTO' ), true ) ) {
+				return $data;
+			}
+		}
+
+		$data['ext']  = $ext;
+		$data['type'] = $font_map[ $ext ];
+
+		return $data;
 	}
 
 	/**
@@ -126,7 +200,7 @@ class NTV_Core {
 			$saved     = is_array( $raw_saved ) ? $raw_saved : array();
 
 			// Automatically increment dynamic cache version when plugin version changes.
-			$current_ver = defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.2.0';
+			$current_ver = defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.0';
 			if ( is_array( $raw_saved ) && ( empty( $raw_saved['_version'] ) || $raw_saved['_version'] !== $current_ver ) ) {
 				$raw_saved['_version'] = $current_ver;
 				$saved['_version']     = $current_ver;
@@ -165,7 +239,7 @@ class NTV_Core {
 	public static function update_settings( array $new_settings ) {
 		$defaults            = class_exists( 'NTV_Activator' ) ? NTV_Activator::get_default_settings() : array();
 		$merged              = array_merge( $defaults, $new_settings );
-		$merged['_version']  = defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.2.0';
+		$merged['_version']  = defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.0';
 
 		$updated = update_option( 'ntv_settings', $merged, false );
 

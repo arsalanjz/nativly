@@ -319,40 +319,74 @@ class NTV_Navbar {
 		$inactive_icon_color = ! empty( $settings['inactive_icon_color'] ) ? $settings['inactive_icon_color'] : 'rgba(255, 255, 255, 0.7)';
 		$glass_bg_color      = ! empty( $settings['glass_bg_color'] ) ? $settings['glass_bg_color'] : 'rgba(18, 18, 24, 0.82)';
 		$glass_border_color  = ! empty( $settings['glass_border_color'] ) ? $settings['glass_border_color'] : 'rgba(255, 255, 255, 0.12)';
-		// Convert percentage settings to CSS pixels with backward compatibility.
-		$blur_raw = isset( $settings['glass_blur'] ) ? (int) $settings['glass_blur'] : 50;
-		if ( $blur_raw <= 40 && $blur_raw > 0 && isset( $settings['border_radius'] ) && (int) $settings['border_radius'] > 100 ) {
-			$blur_percent = (int) round( ( $blur_raw / 40 ) * 100 );
+		// Dual Unit (% | px) computations for Blur, Navbar Radius, Active Pill Radius, and Bottom Offset.
+		$blur_unit = ( isset( $settings['blur_unit'] ) && 'px' === $settings['blur_unit'] ) ? 'px' : '%';
+		$blur_raw  = isset( $settings['glass_blur'] ) ? (int) $settings['glass_blur'] : 50;
+		if ( 'px' === $blur_unit ) {
+			$glass_blur = min( 40, max( 0, $blur_raw ) );
 		} else {
 			$blur_percent = min( 100, max( 0, $blur_raw ) );
+			$glass_blur   = (int) round( ( $blur_percent / 100 ) * 40 );
 		}
-		$glass_blur = (int) round( ( $blur_percent / 100 ) * 40 );
 
-		$radius_raw = isset( $settings['border_radius'] ) ? (int) $settings['border_radius'] : 100;
-		if ( $radius_raw >= 100 ) {
+		$radius_unit = ( isset( $settings['radius_unit'] ) && 'px' === $settings['radius_unit'] ) ? 'px' : '%';
+		$radius_raw  = isset( $settings['border_radius'] ) ? (int) $settings['border_radius'] : 100;
+		if ( 'px' === $radius_unit ) {
+			$border_radius = min( 50, max( 0, $radius_raw ) );
+		} elseif ( $radius_raw >= 100 ) {
 			$border_radius = 999;
 		} else {
-			$border_radius = (int) round( ( min( 100, max( 0, $radius_raw ) ) / 100 ) * 30 );
+			$border_radius = (int) round( ( min( 100, max( 0, $radius_raw ) ) / 100 ) * 50 );
 		}
 
-		$pill_radius_raw = isset( $settings['pill_border_radius'] ) ? (int) $settings['pill_border_radius'] : 100;
-		if ( $pill_radius_raw >= 100 ) {
+		$pill_radius_unit = ( isset( $settings['pill_radius_unit'] ) && 'px' === $settings['pill_radius_unit'] ) ? 'px' : '%';
+		$pill_radius_raw  = isset( $settings['pill_border_radius'] ) ? (int) $settings['pill_border_radius'] : 100;
+		if ( 'px' === $pill_radius_unit ) {
+			$pill_border_radius = min( 50, max( 0, $pill_radius_raw ) );
+		} elseif ( $pill_radius_raw >= 100 ) {
 			$pill_border_radius = 999;
 		} else {
-			$pill_border_radius = (int) round( ( min( 100, max( 0, $pill_radius_raw ) ) / 100 ) * 24 );
+			$pill_border_radius = (int) round( ( min( 100, max( 0, $pill_radius_raw ) ) / 100 ) * 50 );
 		}
 
-		$offset_raw = isset( $settings['mobile_bottom_offset'] ) ? (int) $settings['mobile_bottom_offset'] : 25;
-		if ( $offset_raw <= 40 && $offset_raw > 0 && isset( $settings['border_radius'] ) && (int) $settings['border_radius'] > 100 ) {
-			$offset_percent = (int) round( ( $offset_raw / 64 ) * 100 );
+		$offset_unit = ( isset( $settings['bottom_offset_unit'] ) && 'px' === $settings['bottom_offset_unit'] ) ? 'px' : '%';
+		$offset_raw  = isset( $settings['mobile_bottom_offset'] ) ? (int) $settings['mobile_bottom_offset'] : ( isset( $settings['bottom_offset'] ) ? (int) $settings['bottom_offset'] : 25 );
+		if ( 'px' === $offset_unit ) {
+			$bottom_offset = min( 60, max( 0, $offset_raw ) );
 		} else {
 			$offset_percent = min( 100, max( 0, $offset_raw ) );
+			$bottom_offset  = (int) round( ( $offset_percent / 100 ) * 48 );
 		}
-		$bottom_offset = (int) round( ( $offset_percent / 100 ) * 64 );
+
 		$body_bottom_padding = isset( $settings['body_bottom_padding'] ) ? (int) $settings['body_bottom_padding'] : 85;
 		$custom_width        = ! empty( $settings['navbar_custom_width'] ) ? $settings['navbar_custom_width'] : '90%';
 
-		$css  = ":root {\n";
+		// Custom Font @font-face injection when font_mode === 'custom'.
+		$font_mode       = isset( $settings['font_mode'] ) ? (string) $settings['font_mode'] : 'site';
+		$custom_font_url = ! empty( $settings['custom_font_url'] ) ? esc_url_raw( trim( (string) $settings['custom_font_url'] ) ) : '';
+		$has_custom_font = ( 'custom' === $font_mode && '' !== $custom_font_url );
+
+		$css = '';
+		if ( $has_custom_font ) {
+			$font_path   = strtolower( (string) wp_parse_url( $custom_font_url, PHP_URL_PATH ) );
+			$font_format = 'woff2';
+			if ( '.ttf' === substr( $font_path, -4 ) ) {
+				$font_format = 'truetype';
+			} elseif ( '.woff' === substr( $font_path, -5 ) ) {
+				$font_format = 'woff';
+			}
+			$safe_font_url = str_replace( array( "'", '"', ')', '(', ';', "\r", "\n" ), '', $custom_font_url );
+			$css          .= "@font-face {\n";
+			$css          .= "\tfont-family: 'NativlyCustomFont';\n";
+			$css          .= "\tsrc: url('" . esc_url( $safe_font_url ) . "') format('" . esc_attr( $font_format ) . "');\n";
+			$css          .= "\tfont-display: swap;\n";
+			$css          .= "}\n";
+		}
+
+		$css .= ":root {\n";
+		if ( $has_custom_font ) {
+			$css .= "\t--ntv-font-family: 'NativlyCustomFont', sans-serif;\n";
+		}
 		$css .= "\t--ntv-active-bg: " . esc_attr( $active_pill_bg ) . ";\n";
 		$css .= "\t--ntv-active-pill-bg: " . esc_attr( $active_pill_bg ) . ";\n";
 		$css .= "\t--ntv-active-text: " . esc_attr( $active_text_color ) . ";\n";
@@ -360,6 +394,7 @@ class NTV_Navbar {
 		$css .= "\t--ntv-inactive-icon: " . esc_attr( $inactive_icon_color ) . ";\n";
 		$css .= "\t--ntv-glass-bg: " . esc_attr( $glass_bg_color ) . ";\n";
 		$css .= "\t--ntv-glass-border: " . esc_attr( $glass_border_color ) . ";\n";
+		$css .= "\t--ntv-glass-blur: " . esc_attr( (string) $glass_blur ) . "px;\n";
 		$css .= "\t--ntv-blur: " . esc_attr( (string) $glass_blur ) . "px;\n";
 		$css .= "\t--ntv-radius: " . esc_attr( (string) $border_radius ) . "px;\n";
 		$css .= "\t--ntv-border-radius: " . esc_attr( (string) $border_radius ) . "px;\n";
@@ -426,12 +461,17 @@ class NTV_Navbar {
 		$css .= ".ntv-glass-nav-container.ntv-width-custom { width: var(--ntv-custom-width, 90%) !important; max-width: 600px; }\n";
 		$css .= ".ntv-glass-nav-container.ntv-width-custom .ntv-glass-nav { width: 100% !important; }\n";
 		$css .= ".ntv-glass-nav-container.ntv-width-custom .ntv-nav-list { width: 100% !important; justify-content: space-around !important; }\n";
-		$css .= ".ntv-glass-nav { display: inline-flex !important; align-items: center !important; justify-content: center !important; pointer-events: auto !important; background: var(--ntv-glass-bg, rgba(18, 18, 24, 0.82)) !important; border: 1px solid var(--ntv-glass-border, rgba(255, 255, 255, 0.12)) !important; border-radius: var(--ntv-radius, 999px) !important; padding: 6px !important; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.15) !important; -webkit-backdrop-filter: blur(var(--ntv-blur, 20px)) saturate(180%) !important; backdrop-filter: blur(var(--ntv-blur, 20px)) saturate(180%) !important; box-sizing: border-box !important; }\n";
+		$css .= "#ntv-navbar-root, #ntv-glass-navbar, .ntv-nav-item, .ntv-nav-link, .ntv-nav-label, .ntv-label, .ntv-more-trigger, .ntv-bubble-item, .ntv-bubble-item-title, #ntv-pwa-toast-container, #ntv-install-prompt-banner, #ntv-install-prompt-banner button, .ntv-install-title, .ntv-install-desc, #ntv-ios-guide-modal, #ntv-ios-guide-modal button, .ntv-ios-title, .ntv-ios-subtitle, .ntv-ios-step, .ntv-glass-toast, .ntv-toast-text, .ntv-toast-action { font-family: var(--ntv-font-family, inherit) !important; }\n";
+		$css .= ".ntv-glass-nav { display: inline-flex !important; align-items: center !important; justify-content: center !important; pointer-events: auto !important; background: var(--ntv-glass-bg, rgba(18, 18, 24, 0.82)) !important; border: 1px solid var(--ntv-glass-border, rgba(255, 255, 255, 0.12)) !important; border-radius: var(--ntv-radius, 999px) !important; padding: 6px !important; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.15) !important; -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(180%) !important; backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(180%) !important; box-sizing: border-box !important; font-family: var(--ntv-font-family, inherit) !important; }\n";
+		$css .= ".ntv-preset-liquid_glass .ntv-glass-nav, .ntv-preset-liquid_glass .ntv-glass-bubble-popover { -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 24px)) saturate(180%) !important; backdrop-filter: blur(var(--ntv-glass-blur, 24px)) saturate(180%) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.18), 0 14px 36px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.08) !important; }\n";
+		$css .= ".ntv-preset-material_you .ntv-glass-nav { -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 4px)) !important; backdrop-filter: blur(var(--ntv-glass-blur, 4px)) !important; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.10), 0 1px 4px rgba(15, 23, 42, 0.06) !important; }\n";
+		$css .= ".ntv-preset-minimal_mono .ntv-glass-nav { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48) !important; }\n";
 		$css .= ".ntv-nav-list { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-around !important; list-style: none !important; margin: 0 !important; padding: 0 !important; gap: 4px !important; box-sizing: border-box !important; }\n";
-		$css .= ".ntv-nav-item { list-style: none !important; margin: 0 !important; padding: 0 12px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; height: 44px !important; min-width: 44px !important; border-radius: var(--ntv-pill-radius, 999px) !important; color: var(--ntv-inactive-color, rgba(255, 255, 255, 0.7)) !important; text-decoration: none !important; font-family: inherit !important; font-size: 13.5px !important; font-weight: 600 !important; white-space: nowrap !important; cursor: pointer !important; background: transparent !important; border: none !important; outline: none !important; box-sizing: border-box !important; position: relative !important; }\n";
-		$css .= ".ntv-nav-link { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; text-decoration: none !important; padding: 10px 14px !important; border-radius: var(--ntv-pill-radius, 999px) !important; white-space: nowrap !important; color: inherit !important; }\n";
+		$css .= ".ntv-nav-item { list-style: none !important; margin: 0 !important; padding: 0 12px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; height: 44px !important; min-width: 44px !important; border-radius: var(--ntv-pill-radius, 999px) !important; color: var(--ntv-inactive-color, rgba(255, 255, 255, 0.7)) !important; text-decoration: none !important; font-family: var(--ntv-font-family, inherit) !important; font-size: 13.5px !important; font-weight: 600 !important; white-space: nowrap !important; cursor: pointer !important; background: transparent !important; border: none !important; outline: none !important; box-sizing: border-box !important; position: relative !important; }\n";
+		$css .= ".ntv-nav-link { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; text-decoration: none !important; padding: 10px 14px !important; border-radius: var(--ntv-pill-radius, 999px) !important; white-space: nowrap !important; color: inherit !important; font-family: var(--ntv-font-family, inherit) !important; }\n";
 		$css .= ".ntv-nav-item:not(.is-active) .ntv-nav-label, .ntv-nav-item:not(.is-active) .ntv-label { display: none !important; max-width: 0 !important; opacity: 0 !important; overflow: hidden !important; }\n";
 		$css .= ".ntv-nav-item.is-active, .ntv-nav-item.is-active .ntv-nav-link { background: var(--ntv-active-bg, #0047FF) !important; color: var(--ntv-active-text, #FFFFFF) !important; border-radius: var(--ntv-pill-radius, 999px) !important; box-shadow: none !important; }\n";
+		$css .= ".ntv-preset-liquid_glass .ntv-nav-item.is-active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65) !important; }\n";
 		$css .= ".ntv-nav-item.is-active { padding: 0 18px !important; }\n";
 		$css .= ".ntv-nav-item.is-active .ntv-nav-label, .ntv-nav-item.is-active .ntv-label { display: inline-block !important; font-size: 13px !important; font-weight: 600 !important; color: var(--ntv-active-text, #FFFFFF) !important; opacity: 1 !important; max-width: 140px !important; margin-inline-start: 8px !important; }\n";
 		$css .= ".ntv-nav-icon, .ntv-icon-wrap { position: relative !important; display: inline-flex !important; width: 24px !important; height: 24px !important; align-items: center !important; justify-content: center !important; flex-shrink: 0 !important; color: inherit !important; overflow: visible !important; }\n";
@@ -789,10 +829,15 @@ class NTV_Navbar {
 			}
 		}
 
+		$preset_style = ! empty( $settings['preset_style'] )
+			? (string) $settings['preset_style']
+			: ( ! empty( $settings['active_preset'] ) ? (string) $settings['active_preset'] : 'frosted_dark' );
+
 		$wrapper_classes = array(
 			'ntv-glass-nav-container',
 			'ntv-desktop-' . sanitize_html_class( $desktop_position ),
 			'ntv-width-' . sanitize_html_class( $width_mode ),
+			'ntv-preset-' . sanitize_html_class( $preset_style ),
 		);
 
 		if ( ! empty( $settings['enable_overscroll_none'] ) ) {

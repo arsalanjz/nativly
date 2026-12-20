@@ -490,9 +490,13 @@ class NTV_Diagnostics {
 		$settings = NTV_Core::get_settings();
 		$report  .= "\n--- Configuration Summary ---\n";
 		$report  .= 'Menu Source: ' . ( $settings['menu_source'] ?? 'custom' ) . "\n";
+		$report  .= 'Preset Style: ' . ( $settings['preset_style'] ?? 'frosted_dark' ) . "\n";
+		$report  .= 'Font Mode: ' . ( $settings['font_mode'] ?? 'site' ) . "\n";
 		$report  .= 'Navbar Width Mode: ' . ( $settings['navbar_width_mode'] ?? 'auto' ) . "\n";
-		$report  .= 'Navbar Radius: ' . ( $settings['border_radius'] ?? 100 ) . "%\n";
-		$report  .= 'Active Pill Radius: ' . ( $settings['pill_border_radius'] ?? 100 ) . "%\n";
+		$report  .= 'Glass Blur: ' . ( $settings['glass_blur'] ?? 50 ) . ( $settings['blur_unit'] ?? '%' ) . "\n";
+		$report  .= 'Navbar Radius: ' . ( $settings['border_radius'] ?? 100 ) . ( $settings['radius_unit'] ?? '%' ) . "\n";
+		$report  .= 'Active Pill Radius: ' . ( $settings['pill_border_radius'] ?? 100 ) . ( $settings['pill_radius_unit'] ?? '%' ) . "\n";
+		$report  .= 'Bottom Offset: ' . ( $settings['mobile_bottom_offset'] ?? 25 ) . ( $settings['bottom_offset_unit'] ?? '%' ) . "\n";
 		$report  .= 'Desktop Position: ' . ( $settings['desktop_position'] ?? 'hidden' ) . "\n";
 		$report  .= 'Enable PWA: ' . ( ! empty( $settings['enable_pwa'] ) ? 'Yes' : 'No' ) . "\n";
 		$report  .= 'Enable Install Prompt: ' . ( ! empty( $settings['enable_install_prompt'] ) ? 'Yes' : 'No' ) . "\n";

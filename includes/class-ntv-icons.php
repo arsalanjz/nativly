@@ -65,13 +65,29 @@ class NTV_Icons {
 				'name' => __( 'Notifications / Bell', 'nativly' ),
 				'path' => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>',
 			),
-			'phone'          => array(
-				'name' => __( 'Phone / Call', 'nativly' ),
+			'phone'           => array(
+				'name' => __( 'تماس / تلفن', 'nativly' ),
 				'path' => '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>',
 			),
-			'message-circle' => array(
-				'name' => __( 'Chat / Messages', 'nativly' ),
+			'phone-call'      => array(
+				'name' => __( 'تماس فوری', 'nativly' ),
+				'path' => '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path><path d="M14.05 2a9 9 0 0 1 8 7.94"></path><path d="M14.05 6A5 5 0 0 1 18 10"></path>',
+			),
+			'headphones'      => array(
+				'name' => __( 'پشتیبانی', 'nativly' ),
+				'path' => '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"></path>',
+			),
+			'mail'            => array(
+				'name' => __( 'ایمیل / پیام', 'nativly' ),
+				'path' => '<rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path>',
+			),
+			'message-circle'  => array(
+				'name' => __( 'چت / گفت‌وگو', 'nativly' ),
 				'path' => '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"></path>',
+			),
+			'book-open'       => array(
+				'name' => __( 'Courses / Book', 'nativly' ),
+				'path' => '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>',
 			),
 			'compass'        => array(
 				'name' => __( 'Explore / Compass', 'nativly' ),

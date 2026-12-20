@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
-"Project-Id-Version: Nativly 2.2.0\n"
+"Project-Id-Version: Nativly 2.3.0\n"
 "Report-Msgid-Bugs-To: https://github.com/arsalanjz/nativly/issues\n"
 "Last-Translator: Arsalan Jabarzare <arsalanjz@gmail.com>\n"
 "Language-Team: Persian, English\n"
@@ -615,4 +615,57 @@ msgstr ""
 #: includes/class-ntv-diagnostics.php:421
 msgid "سازگاری قالب و صفحه‌ساز فعال (Theme & Page Builder)"
 msgstr ""
+
+#: includes/class-ntv-icons.php:69
+msgid "تماس / تلفن"
+msgstr ""
+
+#: includes/class-ntv-icons.php:73
+msgid "تماس فوری"
+msgstr ""
+
+#: includes/class-ntv-icons.php:77
+msgid "پشتیبانی"
+msgstr ""
+
+#: includes/class-ntv-icons.php:81
+msgid "ایمیل / پیام"
+msgstr ""
+
+#: includes/class-ntv-icons.php:85
+msgid "چت / گفت‌وگو"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1320
+msgid "سیستم‌های طراحی و تم‌های آماده (Design Presets)"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1329
+msgid "تم هوشمند برند شما ✨"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1369
+msgid "Frosted Dark (کلاسیک تیره)"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1580
+msgid "تایپوگرافی و فونت نوبار"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1586
+msgid "فونت اصلی سایت (پیش‌فرض)"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1591
+msgid "آپلود فونت دلخواه (WOFF2 / WOFF / TTF)"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1601
+msgid "انتخاب / بارگذاری فونت"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1604
+msgid "حذف فونت"
+msgstr ""
+
 

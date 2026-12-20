@@ -15,6 +15,7 @@
   --ntv-inactive-color: rgba(255, 255, 255, 0.7);
   --ntv-glass-bg: rgba(18, 18, 24, 0.82);
   --ntv-glass-border: rgba(255, 255, 255, 0.12);
+  --ntv-glass-blur: 20px;
   --ntv-blur: 20px;
   --ntv-radius: 999px;
   --ntv-border-radius: 999px;
@@ -24,6 +25,34 @@
   --ntv-custom-width: 90%;
   --ntv-badge-bg: #EF4444;
   --ntv-badge-text: #FFFFFF;
+}
+
+/* ==========================================================================
+   Site Font Inheritance & Optional Custom Uploaded Font
+   ========================================================================== */
+#ntv-navbar-root,
+#ntv-glass-navbar,
+.ntv-nav-item,
+.ntv-nav-link,
+.ntv-nav-label,
+.ntv-label,
+.ntv-more-trigger,
+.ntv-bubble-item,
+.ntv-bubble-item-title,
+#ntv-pwa-toast-container,
+#ntv-install-prompt-banner,
+#ntv-install-prompt-banner button,
+.ntv-install-title,
+.ntv-install-desc,
+#ntv-ios-guide-modal,
+#ntv-ios-guide-modal button,
+.ntv-ios-title,
+.ntv-ios-subtitle,
+.ntv-ios-step,
+.ntv-glass-toast,
+.ntv-toast-text,
+.ntv-toast-action {
+  font-family: var(--ntv-font-family, inherit) !important;
 }
 
 /* ==========================================================================
@@ -143,9 +172,34 @@
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .ntv-glass-nav {
-    backdrop-filter: blur(var(--ntv-blur, 20px)) saturate(180%);
-    -webkit-backdrop-filter: blur(var(--ntv-blur, 20px)) saturate(180%);
+    backdrop-filter: blur(var(--ntv-glass-blur, var(--ntv-blur, 20px))) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--ntv-glass-blur, var(--ntv-blur, 20px))) saturate(180%);
   }
+}
+
+/* Iconic Design System Preset Surface Treatments */
+.ntv-preset-liquid_glass .ntv-glass-nav,
+.ntv-preset-liquid_glass .ntv-glass-bubble-popover {
+  backdrop-filter: blur(var(--ntv-glass-blur, 24px)) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 24px)) saturate(180%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55),
+              inset 0 -1px 0 rgba(255, 255, 255, 0.18),
+              0 14px 36px rgba(15, 23, 42, 0.18),
+              0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+.ntv-preset-liquid_glass .ntv-nav-item.is-active {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65) !important;
+}
+
+.ntv-preset-material_you .ntv-glass-nav {
+  backdrop-filter: blur(var(--ntv-glass-blur, 4px)) !important;
+  -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 4px)) !important;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.10), 0 1px 4px rgba(15, 23, 42, 0.06) !important;
+}
+
+.ntv-preset-minimal_mono .ntv-glass-nav {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48) !important;
 }
 
 /* Nav Item List */
@@ -171,7 +225,7 @@
   border-radius: var(--ntv-pill-radius, 999px);
   color: var(--ntv-inactive-color, rgba(255, 255, 255, 0.7));
   text-decoration: none !important;
-  font-family: inherit;
+  font-family: var(--ntv-font-family, inherit) !important;
   font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -255,7 +309,7 @@
 
 /* Label: Collapsed by default, expands smoothly on active state */
 .ntv-label {
-  font-family: inherit;
+  font-family: var(--ntv-font-family, inherit) !important;
   font-size: 13.5px;
   font-weight: 600;
   white-space: nowrap;
@@ -288,7 +342,7 @@
   background: none;
   border: none;
   outline: none;
-  font-family: inherit;
+  font-family: var(--ntv-font-family, inherit) !important;
   transition: background-color 0.2s ease, transform 0.15s ease !important;
 }
 

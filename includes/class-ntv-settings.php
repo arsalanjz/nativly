@@ -750,13 +750,16 @@ class NTV_Settings {
 				'isRTL'           => is_rtl(),
 				'icons'           => $icons_catalog,
 				'iconSvgs'        => $icons_catalog,
+				'sitePalette'     => self::get_site_palette(),
 				'currentSettings' => NTV_Core::get_settings(),
 				'i18n'            => array(
-					'purgeSuccess' => __( 'کش PWA با موفقیت پاک‌سازی و بروزرسانی شد!', 'nativly' ),
-					'resetConfirm' => __( 'آیا از بازنشانی کلیه تنظیمات به حالت اولیه اطمینان دارید؟ این عمل غیرقابل بازگشت است.', 'nativly' ),
-					'selectIcon'   => __( 'انتخاب آیکون', 'nativly' ),
-					'copied'       => __( 'کپی شد!', 'nativly' ),
-					'saveSuccess'  => __( 'تنظیمات با موفقیت ذخیره شدند.', 'nativly' ),
+					'purgeSuccess'    => __( 'کش PWA با موفقیت پاک‌سازی و بروزرسانی شد!', 'nativly' ),
+					'resetConfirm'    => __( 'آیا از بازنشانی کلیه تنظیمات به حالت اولیه اطمینان دارید؟ این عمل غیرقابل بازگشت است.', 'nativly' ),
+					'selectIcon'      => __( 'انتخاب آیکون', 'nativly' ),
+					'selectFontTitle' => __( 'انتخاب یا بارگذاری فایل فونت (WOFF2 / WOFF / TTF)', 'nativly' ),
+					'selectFontBtn'   => __( 'انتخاب این فونت', 'nativly' ),
+					'copied'          => __( 'کپی شد!', 'nativly' ),
+					'saveSuccess'     => __( 'تنظیمات با موفقیت ذخیره شدند.', 'nativly' ),
 				),
 			)
 		);
@@ -930,24 +933,48 @@ class NTV_Settings {
 			}
 		}
 
-		// 2. Glass Styling & Presets.
-		$clean['active_preset']       = sanitize_key( $input['active_preset'] ?? 'dark_liquid' );
-		$clean['active_pill_bg']      = self::sanitize_rgba_or_hex( $input['active_pill_bg'] ?? '', '#0047FF' );
+		// 2. Glass Styling, Presets, Dual Units & Typography.
+		$allowed_presets        = array( 'auto_brand', 'liquid_glass', 'material_you', 'minimal_mono', 'frosted_dark', 'custom' );
+		$raw_preset             = sanitize_key( $input['preset_style'] ?? ( $input['active_preset'] ?? 'frosted_dark' ) );
+		$clean['preset_style']  = in_array( $raw_preset, $allowed_presets, true ) ? $raw_preset : 'frosted_dark';
+		$clean['active_preset'] = $clean['preset_style'];
+		$clean['style_preset']  = $clean['preset_style'];
+
+		$clean['active_pill_bg']      = self::sanitize_rgba_or_hex( $input['active_pill_bg'] ?? '', '#0066FF' );
 		$clean['active_text_color']   = self::sanitize_rgba_or_hex( $input['active_text_color'] ?? '', '#FFFFFF' );
-		$clean['inactive_icon_color'] = sanitize_text_field( $input['inactive_icon_color'] ?? 'rgba(255, 255, 255, 0.7)' );
-		$clean['glass_bg_color']      = sanitize_text_field( $input['glass_bg_color'] ?? 'rgba(18, 18, 24, 0.82)' );
-		$clean['glass_border_color']  = sanitize_text_field( $input['glass_border_color'] ?? 'rgba(255, 255, 255, 0.12)' );
-		$clean['glass_blur']          = isset( $input['glass_blur'] ) ? min( 100, max( 0, absint( $input['glass_blur'] ) ) ) : 50;
-		$clean['glass_opacity']       = isset( $input['glass_opacity'] ) ? floatval( $input['glass_opacity'] ) : 0.82;
-		$clean['border_radius']       = isset( $input['border_radius'] ) ? min( 100, max( 0, absint( $input['border_radius'] ) ) ) : 100;
-		$clean['pill_border_radius']  = isset( $input['pill_border_radius'] ) ? min( 100, max( 0, absint( $input['pill_border_radius'] ) ) ) : 100;
+		$clean['inactive_icon_color'] = self::sanitize_rgba_or_hex( $input['inactive_icon_color'] ?? '', 'rgba(255, 255, 255, 0.72)' );
+		$clean['glass_bg_color']      = self::sanitize_rgba_or_hex( $input['glass_bg_color'] ?? '', 'rgba(18, 20, 28, 0.86)' );
+		$clean['glass_border_color']  = self::sanitize_rgba_or_hex( $input['glass_border_color'] ?? '', 'rgba(255, 255, 255, 0.12)' );
+		$clean['glass_opacity']       = isset( $input['glass_opacity'] ) ? floatval( $input['glass_opacity'] ) : 0.86;
+
+		// Dual Unit (% | px) Sliders.
+		$clean['blur_unit']  = ( isset( $input['blur_unit'] ) && 'px' === $input['blur_unit'] ) ? 'px' : '%';
+		$blur_max            = ( 'px' === $clean['blur_unit'] ) ? 40 : 100;
+		$clean['glass_blur'] = isset( $input['glass_blur'] ) ? min( $blur_max, max( 0, absint( $input['glass_blur'] ) ) ) : ( 'px' === $clean['blur_unit'] ? 20 : 50 );
+
+		$clean['radius_unit']   = ( isset( $input['radius_unit'] ) && 'px' === $input['radius_unit'] ) ? 'px' : '%';
+		$radius_max             = ( 'px' === $clean['radius_unit'] ) ? 50 : 100;
+		$clean['border_radius'] = isset( $input['border_radius'] ) ? min( $radius_max, max( 0, absint( $input['border_radius'] ) ) ) : ( 'px' === $clean['radius_unit'] ? 50 : 100 );
+
+		$clean['pill_radius_unit']   = ( isset( $input['pill_radius_unit'] ) && 'px' === $input['pill_radius_unit'] ) ? 'px' : '%';
+		$pill_radius_max             = ( 'px' === $clean['pill_radius_unit'] ) ? 50 : 100;
+		$clean['pill_border_radius'] = isset( $input['pill_border_radius'] ) ? min( $pill_radius_max, max( 0, absint( $input['pill_border_radius'] ) ) ) : ( 'px' === $clean['pill_radius_unit'] ? 50 : 100 );
+
+		$clean['bottom_offset_unit']   = ( isset( $input['bottom_offset_unit'] ) && 'px' === $input['bottom_offset_unit'] ) ? 'px' : '%';
+		$offset_max                    = ( 'px' === $clean['bottom_offset_unit'] ) ? 60 : 100;
+		$raw_offset_input              = $input['mobile_bottom_offset'] ?? ( $input['bottom_offset'] ?? null );
+		$clean['mobile_bottom_offset'] = null !== $raw_offset_input ? min( $offset_max, max( 0, absint( $raw_offset_input ) ) ) : ( 'px' === $clean['bottom_offset_unit'] ? 12 : 25 );
+
+		// Typography & Custom Font Upload.
+		$clean['font_mode']        = ( isset( $input['font_mode'] ) && 'custom' === $input['font_mode'] ) ? 'custom' : 'site';
+		$clean['custom_font_url']  = ! empty( $input['custom_font_url'] ) ? esc_url_raw( trim( (string) $input['custom_font_url'] ) ) : '';
+		$clean['custom_font_name'] = ! empty( $input['custom_font_name'] ) ? sanitize_text_field( $input['custom_font_name'] ) : '';
 
 		// Navbar Width Mode.
 		$clean['navbar_width_mode']   = in_array( $input['navbar_width_mode'] ?? '', array( 'auto', 'full', 'custom' ), true ) ? $input['navbar_width_mode'] : 'auto';
 		$clean['navbar_custom_width'] = ! empty( $input['navbar_custom_width'] ) ? sanitize_text_field( $input['navbar_custom_width'] ) : '90%';
 
 		$clean['desktop_position']    = in_array( $input['desktop_position'] ?? '', array( 'hidden', 'top', 'bottom' ), true ) ? $input['desktop_position'] : 'hidden';
-		$clean['mobile_bottom_offset'] = isset( $input['mobile_bottom_offset'] ) ? min( 100, max( 0, absint( $input['mobile_bottom_offset'] ) ) ) : 25;
 		$clean['body_bottom_padding'] = isset( $input['body_bottom_padding'] ) ? absint( $input['body_bottom_padding'] ) : 85;
 
 		// 3. Theme & Native App Feel.
@@ -1136,7 +1163,7 @@ class NTV_Settings {
 					</div>
 					<div>
 						<h1 class="ntv-admin-title">Nativly</h1>
-						<p class="ntv-admin-tagline"><?php esc_html_e( 'تبدیل وردپرس به اپلیکیشن بومی با نوبار گسترش‌پذیر شیشه‌ای و PWA', 'nativly' ); ?> <span class="ntv-version-tag">v<?php echo esc_html( defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.2.0' ); ?></span></p>
+						<p class="ntv-admin-tagline"><?php esc_html_e( 'تبدیل وردپرس به اپلیکیشن بومی با نوبار گسترش‌پذیر شیشه‌ای و PWA', 'nativly' ); ?> <span class="ntv-version-tag">v<?php echo esc_html( defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.0' ); ?></span></p>
 					</div>
 				</div>
 				<div class="ntv-header-actions">
@@ -1284,32 +1311,67 @@ class NTV_Settings {
 
 						<!-- Tab 2: Glass Styling & Presets -->
 						<div id="ntv-tab-styling" class="ntv-tab-content <?php echo 'styling' === $active_tab ? 'is-active' : ''; ?>">
+							<?php
+							$site_palette         = self::get_site_palette();
+							$brand_primary_hex    = ! empty( $site_palette[0]['color'] ) ? $site_palette[0]['color'] : '#0066FF';
+							$current_preset_style = ! empty( $settings['preset_style'] ) ? (string) $settings['preset_style'] : ( ! empty( $settings['active_preset'] ) ? (string) $settings['active_preset'] : 'frosted_dark' );
+							?>
 							<div class="ntv-card">
-								<h3 class="ntv-card-title"><?php esc_html_e( 'پالت‌ها و پریست‌های آماده', 'nativly' ); ?></h3>
-								<p class="ntv-card-subtitle"><?php esc_html_e( 'یکی از پریست‌های استاندارد را انتخاب کنید یا رنگ‌ها را مطابق سلیقه خود تغییر دهید:', 'nativly' ); ?></p>
+								<h3 class="ntv-card-title"><?php esc_html_e( 'سیستم‌های طراحی و تم‌های آماده (Design Presets)', 'nativly' ); ?></h3>
+								<p class="ntv-card-subtitle"><?php esc_html_e( 'با یک کلیک یکی از ۵ زبان طراحی استاندارد را اعمال کنید؛ سپس می‌توانید هر رنگ یا اسلایدری را به دلخواه ویرایش نمایید:', 'nativly' ); ?></p>
 								<div class="ntv-presets-grid">
-									<button type="button" class="ntv-preset-card" data-preset="dark_liquid">
-										<span class="ntv-preset-color" style="background:#0047FF;"></span>
-										<strong>Dark Liquid Pill</strong>
-										<small><?php esc_html_e( 'شیشه تیره + کپسول آبی نئون', 'nativly' ); ?></small>
+									<button type="button" class="ntv-preset-card <?php echo 'auto_brand' === $current_preset_style ? 'is-selected' : ''; ?>" data-preset="auto_brand">
+										<span class="ntv-preset-mini-bar" style="background: rgba(18, 22, 33, 0.9); border-color: <?php echo esc_attr( $brand_primary_hex ); ?>40;">
+											<span class="ntv-preset-mini-pill" style="background: <?php echo esc_attr( $brand_primary_hex ); ?>;"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.65);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.65);"></span>
+										</span>
+										<strong><?php esc_html_e( 'تم هوشمند برند شما ✨', 'nativly' ); ?></strong>
+										<small><?php esc_html_e( 'هماهنگ خودکار با رنگ اصلی سایت شما', 'nativly' ); ?></small>
 									</button>
-									<button type="button" class="ntv-preset-card" data-preset="light_glass">
-										<span class="ntv-preset-color" style="background:#2563EB;"></span>
-										<strong>Frosted White</strong>
-										<small><?php esc_html_e( 'شیشه مات روشن + متن تیره', 'nativly' ); ?></small>
+
+									<button type="button" class="ntv-preset-card <?php echo 'liquid_glass' === $current_preset_style ? 'is-selected' : ''; ?>" data-preset="liquid_glass">
+										<span class="ntv-preset-mini-bar ntv-mini-liquid" style="background: linear-gradient(180deg, rgba(255,255,255,0.62), rgba(226,232,240,0.45)); border-color: rgba(148,163,184,0.45); box-shadow: inset 0 1px 0 rgba(255,255,255,0.9);">
+											<span class="ntv-preset-mini-pill" style="background: rgba(255,255,255,0.92); box-shadow: 0 1px 3px rgba(15,23,42,0.12);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(15,23,42,0.55);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(15,23,42,0.55);"></span>
+										</span>
+										<strong>Apple Liquid Glass</strong>
+										<small><?php esc_html_e( 'شیشه براق و فوق‌شفاف به سبک iOS 26', 'nativly' ); ?></small>
 									</button>
-									<button type="button" class="ntv-preset-card" data-preset="cyber_emerald">
-										<span class="ntv-preset-color" style="background:#10B981;"></span>
-										<strong>Cyber Emerald</strong>
-										<small><?php esc_html_e( 'شیشه تیره + کپسول زمردی', 'nativly' ); ?></small>
+
+									<button type="button" class="ntv-preset-card <?php echo 'material_you' === $current_preset_style ? 'is-selected' : ''; ?>" data-preset="material_you">
+										<span class="ntv-preset-mini-bar" style="background: #F8FAFC; border-color: rgba(15,23,42,0.12);">
+											<span class="ntv-preset-mini-pill" style="background: <?php echo esc_attr( $brand_primary_hex ); ?>2E; border: 1px solid <?php echo esc_attr( $brand_primary_hex ); ?>55;"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(51,65,85,0.55);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(51,65,85,0.55);"></span>
+										</span>
+										<strong>Material You (M3)</strong>
+										<small><?php esc_html_e( 'سطح مات روشن + کپسول تونال برند گوگل', 'nativly' ); ?></small>
 									</button>
-									<button type="button" class="ntv-preset-card" data-preset="sunset_violet">
-										<span class="ntv-preset-color" style="background:#8B5CF6;"></span>
-										<strong>Sunset Violet</strong>
-										<small><?php esc_html_e( 'شیشه بنفش بلور + کپسول یاسی', 'nativly' ); ?></small>
+
+									<button type="button" class="ntv-preset-card <?php echo 'minimal_mono' === $current_preset_style ? 'is-selected' : ''; ?>" data-preset="minimal_mono">
+										<span class="ntv-preset-mini-bar" style="background: #0C0C0E; border-color: rgba(255,255,255,0.18);">
+											<span class="ntv-preset-mini-pill" style="background: #FFFFFF;"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.55);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.55);"></span>
+										</span>
+										<strong>Minimal Monochrome</strong>
+										<small><?php esc_html_e( 'سیاه و سفید خالص با کنتراست بالا (Swiss)', 'nativly' ); ?></small>
+									</button>
+
+									<button type="button" class="ntv-preset-card <?php echo 'frosted_dark' === $current_preset_style ? 'is-selected' : ''; ?>" data-preset="frosted_dark">
+										<span class="ntv-preset-mini-bar" style="background: rgba(18, 20, 28, 0.9); border-color: rgba(255,255,255,0.14);">
+											<span class="ntv-preset-mini-pill" style="background: #0066FF;"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.68);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.68);"></span>
+										</span>
+										<strong><?php esc_html_e( 'Frosted Dark (کلاسیک تیره)', 'nativly' ); ?></strong>
+										<small><?php esc_html_e( 'شیشه مات تیره خوانا با کپسول درخشان', 'nativly' ); ?></small>
 									</button>
 								</div>
-								<input type="hidden" name="ntv_settings[active_preset]" id="ntv-active-preset-input" value="<?php echo esc_attr( $settings['active_preset'] ); ?>">
+								<input type="hidden" name="ntv_settings[preset_style]" id="ntv-preset-style-input" value="<?php echo esc_attr( $current_preset_style ); ?>">
+								<input type="hidden" name="ntv_settings[active_preset]" id="ntv-active-preset-input" value="<?php echo esc_attr( $current_preset_style ); ?>">
 							</div>
 
 							<!-- Color Pickers Card (Single Clean Horizontal Rows) -->
@@ -1318,11 +1380,10 @@ class NTV_Settings {
 								<p class="ntv-card-subtitle"><?php esc_html_e( 'تنظیم رنگ‌های اختصاصی برای کپسول فعال، آیکون‌ها و شیشه زمینه. با کلیک روی رنگ‌های سراسری قالب (سمت چپ هر ردیف) کد رنگ فوراً اعمال می‌شود:', 'nativly' ); ?></p>
 
 								<?php
-								$site_palette    = self::get_site_palette();
-								$parsed_pill_bg  = self::parse_color_and_opacity( $settings['active_pill_bg'], '#0047FF', 100 );
+								$parsed_pill_bg  = self::parse_color_and_opacity( $settings['active_pill_bg'], '#0066FF', 100 );
 								$parsed_pill_txt = self::parse_color_and_opacity( $settings['active_text_color'], '#FFFFFF', 100 );
-								$parsed_inactive = self::parse_color_and_opacity( $settings['inactive_icon_color'], '#FFFFFF', 70 );
-								$parsed_bg       = self::parse_color_and_opacity( $settings['glass_bg_color'], '#121218', 82 );
+								$parsed_inactive = self::parse_color_and_opacity( $settings['inactive_icon_color'], '#FFFFFF', 72 );
+								$parsed_bg       = self::parse_color_and_opacity( $settings['glass_bg_color'], '#12141C', 86 );
 								$parsed_border   = self::parse_color_and_opacity( $settings['glass_border_color'], '#FFFFFF', 12 );
 								?>
 
@@ -1424,34 +1485,30 @@ class NTV_Settings {
 								</div>
 
 								<?php
-								// Normalize values to percentages (0-100) with backward compatibility.
-								$blur_raw = isset( $settings['glass_blur'] ) ? (int) $settings['glass_blur'] : 50;
-								if ( $blur_raw <= 40 && $blur_raw > 0 && isset( $settings['border_radius'] ) && (int) $settings['border_radius'] > 100 ) {
-									$blur_percent = (int) round( ( $blur_raw / 40 ) * 100 );
-								} else {
-									$blur_percent = min( 100, max( 0, $blur_raw ) );
-								}
+								// Normalize slider values with Dual Unit (% | px) support.
+								$blur_unit = ( isset( $settings['blur_unit'] ) && 'px' === $settings['blur_unit'] ) ? 'px' : '%';
+								$blur_max  = ( 'px' === $blur_unit ) ? 40 : 100;
+								$blur_raw  = isset( $settings['glass_blur'] ) ? (int) $settings['glass_blur'] : ( 'px' === $blur_unit ? 20 : 50 );
+								$blur_val  = min( $blur_max, max( 0, $blur_raw ) );
 
-								$radius_raw = isset( $settings['border_radius'] ) ? (int) $settings['border_radius'] : 100;
-								if ( $radius_raw > 100 ) {
-									$radius_percent = 100;
-								} else {
-									$radius_percent = min( 100, max( 0, $radius_raw ) );
-								}
+								$radius_unit = ( isset( $settings['radius_unit'] ) && 'px' === $settings['radius_unit'] ) ? 'px' : '%';
+								$radius_max  = ( 'px' === $radius_unit ) ? 50 : 100;
+								$radius_raw  = isset( $settings['border_radius'] ) ? (int) $settings['border_radius'] : ( 'px' === $radius_unit ? 50 : 100 );
+								$radius_val  = min( $radius_max, max( 0, $radius_raw ) );
 
-								$pill_radius_raw = isset( $settings['pill_border_radius'] ) ? (int) $settings['pill_border_radius'] : 100;
-								if ( $pill_radius_raw > 100 ) {
-									$pill_radius_percent = 100;
-								} else {
-									$pill_radius_percent = min( 100, max( 0, $pill_radius_raw ) );
-								}
+								$pill_radius_unit = ( isset( $settings['pill_radius_unit'] ) && 'px' === $settings['pill_radius_unit'] ) ? 'px' : '%';
+								$pill_radius_max  = ( 'px' === $pill_radius_unit ) ? 50 : 100;
+								$pill_radius_raw  = isset( $settings['pill_border_radius'] ) ? (int) $settings['pill_border_radius'] : ( 'px' === $pill_radius_unit ? 50 : 100 );
+								$pill_radius_val  = min( $pill_radius_max, max( 0, $pill_radius_raw ) );
 
-								$offset_raw = isset( $settings['mobile_bottom_offset'] ) ? (int) $settings['mobile_bottom_offset'] : 25;
-								if ( $offset_raw <= 40 && $offset_raw > 0 && isset( $settings['border_radius'] ) && (int) $settings['border_radius'] > 100 ) {
-									$offset_percent = (int) round( ( $offset_raw / 64 ) * 100 );
-								} else {
-									$offset_percent = min( 100, max( 0, $offset_raw ) );
-								}
+								$offset_unit = ( isset( $settings['bottom_offset_unit'] ) && 'px' === $settings['bottom_offset_unit'] ) ? 'px' : '%';
+								$offset_max  = ( 'px' === $offset_unit ) ? 60 : 100;
+								$offset_raw  = isset( $settings['mobile_bottom_offset'] ) ? (int) $settings['mobile_bottom_offset'] : ( 'px' === $offset_unit ? 12 : 25 );
+								$offset_val  = min( $offset_max, max( 0, $offset_raw ) );
+
+								$font_mode        = ( isset( $settings['font_mode'] ) && 'custom' === $settings['font_mode'] ) ? 'custom' : 'site';
+								$custom_font_url  = ! empty( $settings['custom_font_url'] ) ? $settings['custom_font_url'] : '';
+								$custom_font_name = ! empty( $settings['custom_font_name'] ) ? $settings['custom_font_name'] : '';
 								?>
 								<div class="ntv-sliders-stack ntv-mt-4">
 									<div class="ntv-slider-row">
@@ -1459,10 +1516,15 @@ class NTV_Settings {
 											<label for="ntv-glass-blur"><?php esc_html_e( 'شدت تاری پس‌زمینه (Blur):', 'nativly' ); ?></label>
 										</div>
 										<div class="ntv-slider-control">
-											<input type="range" name="ntv_settings[glass_blur]" id="ntv-glass-blur" min="0" max="100" step="1" value="<?php echo esc_attr( (string) $blur_percent ); ?>" class="ntv-slider">
+											<input type="range" name="ntv_settings[glass_blur]" id="ntv-glass-blur" min="0" max="<?php echo esc_attr( (string) $blur_max ); ?>" step="1" value="<?php echo esc_attr( (string) $blur_val ); ?>" class="ntv-slider">
 										</div>
 										<div class="ntv-slider-badge-wrap">
-											<span class="ntv-slider-val-badge" id="ntv-blur-val"><?php echo esc_html( (string) $blur_percent ); ?>%</span>
+											<span class="ntv-slider-val-badge" id="ntv-blur-val"><?php echo esc_html( (string) $blur_val . $blur_unit ); ?></span>
+											<div class="ntv-unit-toggle" data-slider="ntv-glass-blur" data-badge="ntv-blur-val" data-unit-input="ntv-blur-unit" data-px-max="40" data-px-scale="40">
+												<button type="button" class="ntv-unit-btn <?php echo '%' === $blur_unit ? 'is-active' : ''; ?>" data-unit="%">%</button>
+												<button type="button" class="ntv-unit-btn <?php echo 'px' === $blur_unit ? 'is-active' : ''; ?>" data-unit="px">px</button>
+												<input type="hidden" name="ntv_settings[blur_unit]" id="ntv-blur-unit" value="<?php echo esc_attr( $blur_unit ); ?>">
+											</div>
 										</div>
 									</div>
 									<div class="ntv-slider-row">
@@ -1470,10 +1532,15 @@ class NTV_Settings {
 											<label for="ntv-border-radius"><?php esc_html_e( 'گردی گوشه‌های کادر نوبار (Navbar Radius):', 'nativly' ); ?></label>
 										</div>
 										<div class="ntv-slider-control">
-											<input type="range" name="ntv_settings[border_radius]" id="ntv-border-radius" min="0" max="100" step="1" value="<?php echo esc_attr( (string) $radius_percent ); ?>" class="ntv-slider">
+											<input type="range" name="ntv_settings[border_radius]" id="ntv-border-radius" min="0" max="<?php echo esc_attr( (string) $radius_max ); ?>" step="1" value="<?php echo esc_attr( (string) $radius_val ); ?>" class="ntv-slider">
 										</div>
 										<div class="ntv-slider-badge-wrap">
-											<span class="ntv-slider-val-badge" id="ntv-radius-val"><?php echo esc_html( (string) $radius_percent ); ?>%</span>
+											<span class="ntv-slider-val-badge" id="ntv-radius-val"><?php echo esc_html( (string) $radius_val . $radius_unit ); ?></span>
+											<div class="ntv-unit-toggle" data-slider="ntv-border-radius" data-badge="ntv-radius-val" data-unit-input="ntv-radius-unit" data-px-max="50" data-px-scale="50" data-capsule="1">
+												<button type="button" class="ntv-unit-btn <?php echo '%' === $radius_unit ? 'is-active' : ''; ?>" data-unit="%">%</button>
+												<button type="button" class="ntv-unit-btn <?php echo 'px' === $radius_unit ? 'is-active' : ''; ?>" data-unit="px">px</button>
+												<input type="hidden" name="ntv_settings[radius_unit]" id="ntv-radius-unit" value="<?php echo esc_attr( $radius_unit ); ?>">
+											</div>
 										</div>
 									</div>
 									<div class="ntv-slider-row">
@@ -1481,10 +1548,15 @@ class NTV_Settings {
 											<label for="ntv-pill-border-radius"><?php esc_html_e( 'گردی گوشه‌های کپسول فعال (Active Pill Radius):', 'nativly' ); ?></label>
 										</div>
 										<div class="ntv-slider-control">
-											<input type="range" name="ntv_settings[pill_border_radius]" id="ntv-pill-border-radius" min="0" max="100" step="1" value="<?php echo esc_attr( (string) $pill_radius_percent ); ?>" class="ntv-slider">
+											<input type="range" name="ntv_settings[pill_border_radius]" id="ntv-pill-border-radius" min="0" max="<?php echo esc_attr( (string) $pill_radius_max ); ?>" step="1" value="<?php echo esc_attr( (string) $pill_radius_val ); ?>" class="ntv-slider">
 										</div>
 										<div class="ntv-slider-badge-wrap">
-											<span class="ntv-slider-val-badge" id="ntv-pill-radius-val"><?php echo esc_html( (string) $pill_radius_percent ); ?>%</span>
+											<span class="ntv-slider-val-badge" id="ntv-pill-radius-val"><?php echo esc_html( (string) $pill_radius_val . $pill_radius_unit ); ?></span>
+											<div class="ntv-unit-toggle" data-slider="ntv-pill-border-radius" data-badge="ntv-pill-radius-val" data-unit-input="ntv-pill-radius-unit" data-px-max="50" data-px-scale="50" data-capsule="1">
+												<button type="button" class="ntv-unit-btn <?php echo '%' === $pill_radius_unit ? 'is-active' : ''; ?>" data-unit="%">%</button>
+												<button type="button" class="ntv-unit-btn <?php echo 'px' === $pill_radius_unit ? 'is-active' : ''; ?>" data-unit="px">px</button>
+												<input type="hidden" name="ntv_settings[pill_radius_unit]" id="ntv-pill-radius-unit" value="<?php echo esc_attr( $pill_radius_unit ); ?>">
+											</div>
 										</div>
 									</div>
 									<div class="ntv-slider-row">
@@ -1492,11 +1564,55 @@ class NTV_Settings {
 											<label for="ntv-mobile-bottom-offset"><?php esc_html_e( 'فاصله از پایین صفحه (Bottom Offset):', 'nativly' ); ?></label>
 										</div>
 										<div class="ntv-slider-control">
-											<input type="range" name="ntv_settings[mobile_bottom_offset]" id="ntv-mobile-bottom-offset" min="0" max="100" step="1" value="<?php echo esc_attr( (string) $offset_percent ); ?>" class="ntv-slider">
+											<input type="range" name="ntv_settings[mobile_bottom_offset]" id="ntv-mobile-bottom-offset" min="0" max="<?php echo esc_attr( (string) $offset_max ); ?>" step="1" value="<?php echo esc_attr( (string) $offset_val ); ?>" class="ntv-slider">
 										</div>
 										<div class="ntv-slider-badge-wrap">
-											<span class="ntv-slider-val-badge" id="ntv-offset-val"><?php echo esc_html( (string) $offset_percent ); ?>%</span>
+											<span class="ntv-slider-val-badge" id="ntv-offset-val"><?php echo esc_html( (string) $offset_val . $offset_unit ); ?></span>
+											<div class="ntv-unit-toggle" data-slider="ntv-mobile-bottom-offset" data-badge="ntv-offset-val" data-unit-input="ntv-bottom-offset-unit" data-px-max="60" data-px-scale="48">
+												<button type="button" class="ntv-unit-btn <?php echo '%' === $offset_unit ? 'is-active' : ''; ?>" data-unit="%">%</button>
+												<button type="button" class="ntv-unit-btn <?php echo 'px' === $offset_unit ? 'is-active' : ''; ?>" data-unit="px">px</button>
+												<input type="hidden" name="ntv_settings[bottom_offset_unit]" id="ntv-bottom-offset-unit" value="<?php echo esc_attr( $offset_unit ); ?>">
+											</div>
 										</div>
+									</div>
+								</div>
+							</div>
+
+							<!-- Typography & Custom Font Upload Card -->
+							<div class="ntv-card ntv-mt-4">
+								<h3 class="ntv-card-title"><?php esc_html_e( 'تایپوگرافی و فونت نوبار', 'nativly' ); ?></h3>
+								<p class="ntv-card-subtitle"><?php esc_html_e( 'نحوه نمایش فونت عنوان تب‌ها، منوی حبابی و پاپ‌آپ‌های نصب PWA را انتخاب کنید:', 'nativly' ); ?></p>
+
+								<div class="ntv-radio-group">
+									<label>
+										<input type="radio" name="ntv_settings[font_mode]" value="site" <?php checked( $font_mode, 'site' ); ?>>
+										<strong><?php esc_html_e( 'فونت اصلی سایت (پیش‌فرض)', 'nativly' ); ?></strong>
+										<span class="ntv-hint"><?php esc_html_e( 'نوبار و کادرهای PWA به صورت ۱۰۰٪ خودکار فونت فعال قالب و سایت شما را به ارث می‌برند.', 'nativly' ); ?></span>
+									</label>
+									<label>
+										<input type="radio" name="ntv_settings[font_mode]" value="custom" <?php checked( $font_mode, 'custom' ); ?>>
+										<strong><?php esc_html_e( 'آپلود فونت دلخواه (WOFF2 / WOFF / TTF)', 'nativly' ); ?></strong>
+										<span class="ntv-hint"><?php esc_html_e( 'بارگذاری و اعمال مستقیم فایل فونت اختصاصی (پیشنهاد: فرمت سبک و استاندارد WOFF2).', 'nativly' ); ?></span>
+									</label>
+								</div>
+
+								<div id="ntv-custom-font-row" class="ntv-custom-font-box" style="<?php echo 'custom' === $font_mode ? '' : 'display:none;'; ?>">
+									<div class="ntv-field-group">
+										<label for="ntv-custom-font-url"><?php esc_html_e( 'آدرس فایل فونت سفارشی:', 'nativly' ); ?></label>
+										<div class="ntv-font-upload-controls">
+											<input type="url" name="ntv_settings[custom_font_url]" id="ntv-custom-font-url" value="<?php echo esc_url( $custom_font_url ); ?>" class="regular-text ntv-ltr-input" dir="ltr" placeholder="https://example.com/wp-content/uploads/font.woff2">
+											<button type="button" class="button button-secondary" id="ntv-upload-font-btn">
+												<span class="dashicons dashicons-upload"></span> <?php esc_html_e( 'انتخاب / بارگذاری فونت', 'nativly' ); ?>
+											</button>
+											<button type="button" class="button button-link-delete ntv-clear-font-btn" id="ntv-clear-font-btn" style="<?php echo ! empty( $custom_font_url ) ? '' : 'display:none;'; ?>">
+												<?php esc_html_e( 'حذف فونت', 'nativly' ); ?>
+											</button>
+										</div>
+									</div>
+									<div class="ntv-field-group ntv-mt-2" style="margin-bottom:0;">
+										<label for="ntv-custom-font-name"><?php esc_html_e( 'نام نمایشی فونت (اختیاری):', 'nativly' ); ?></label>
+										<input type="text" name="ntv_settings[custom_font_name]" id="ntv-custom-font-name" value="<?php echo esc_attr( $custom_font_name ); ?>" class="regular-text" placeholder="NativlyCustomFont">
+										<span class="ntv-hint"><?php esc_html_e( 'هنگام انتخاب فایل از کتابخانه رسانه، نام فونت به صورت خودکار تکمیل می‌شود.', 'nativly' ); ?></span>
 									</div>
 								</div>
 							</div>

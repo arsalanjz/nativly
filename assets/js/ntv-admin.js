@@ -90,6 +90,7 @@
     initTabs();
     initColorPickers();
     initSliders();
+    initTypographyControl();
     initPresets();
     initSortableRepeater();
     initBubbleMenuRepeater();
@@ -298,30 +299,140 @@
   }
 
   /**
-   * Sliders (Blur, Navbar Border Radius, Active Pill Border Radius & Bottom Offset) with Percentage Display
+   * Sliders (Blur, Navbar Radius, Active Pill Radius & Bottom Offset) with Dual Unit (% | px) Switcher
    */
   function initSliders() {
     $('#ntv-glass-blur').on('input change', function () {
-      const val = $(this).val();
-      $('#ntv-blur-val').text(val + '%');
+      const unit = $('#ntv-blur-unit').val() || '%';
+      $('#ntv-blur-val').text($(this).val() + unit);
       updateLivePreview();
     });
 
     $('#ntv-border-radius').on('input change', function () {
-      const val = $(this).val();
-      $('#ntv-radius-val').text(val + '%');
+      const unit = $('#ntv-radius-unit').val() || '%';
+      $('#ntv-radius-val').text($(this).val() + unit);
       updateLivePreview();
     });
 
     $('#ntv-pill-border-radius').on('input change', function () {
-      const val = $(this).val();
-      $('#ntv-pill-radius-val').text(val + '%');
+      const unit = $('#ntv-pill-radius-unit').val() || '%';
+      $('#ntv-pill-radius-val').text($(this).val() + unit);
       updateLivePreview();
     });
 
     $('#ntv-mobile-bottom-offset').on('input change', function () {
-      const val = $(this).val();
-      $('#ntv-offset-val').text(val + '%');
+      const unit = $('#ntv-bottom-offset-unit').val() || '%';
+      $('#ntv-offset-val').text($(this).val() + unit);
+      updateLivePreview();
+    });
+
+    // Dual Unit (% | px) Segmented Toggle Handler
+    $(document).on('click', '.ntv-unit-toggle .ntv-unit-btn', function (e) {
+      e.preventDefault();
+      const btn = $(this);
+      const toggle = btn.closest('.ntv-unit-toggle');
+      const targetUnit = btn.data('unit');
+      const unitInput = $('#' + toggle.data('unit-input'));
+      const currentUnit = unitInput.val() || '%';
+
+      if (!targetUnit || targetUnit === currentUnit) {
+        return;
+      }
+
+      const slider = $('#' + toggle.data('slider'));
+      const badge = $('#' + toggle.data('badge'));
+      const pxMax = parseInt(toggle.data('px-max'), 10) || 40;
+      const pxScale = parseInt(toggle.data('px-scale'), 10) || pxMax;
+      const isCapsule = String(toggle.data('capsule') || '') === '1';
+      const rawOld = parseInt(slider.val(), 10);
+      const oldVal = Number.isNaN(rawOld) ? 0 : rawOld;
+
+      let newVal = 0;
+      if (targetUnit === 'px') {
+        if (isCapsule && oldVal >= 100) {
+          newVal = pxMax;
+        } else {
+          newVal = Math.min(pxMax, Math.max(0, Math.round((oldVal / 100) * pxScale)));
+        }
+        slider.attr('max', pxMax);
+      } else {
+        if (isCapsule && oldVal >= pxMax) {
+          newVal = 100;
+        } else {
+          newVal = Math.min(100, Math.max(0, Math.round((oldVal / pxScale) * 100)));
+        }
+        slider.attr('max', 100);
+      }
+
+      unitInput.val(targetUnit);
+      toggle.find('.ntv-unit-btn').removeClass('is-active');
+      btn.addClass('is-active');
+      slider.val(newVal);
+      badge.text(newVal + targetUnit);
+      updateLivePreview();
+    });
+  }
+
+  /**
+   * Typography Mode & Custom Font Uploader (WOFF2 / WOFF / TTF)
+   */
+  function initTypographyControl() {
+    let fontFileFrame = null;
+
+    $('input[name="ntv_settings[font_mode]"]').on('change', function () {
+      if ($(this).val() === 'custom') {
+        $('#ntv-custom-font-row').slideDown(200);
+      } else {
+        $('#ntv-custom-font-row').slideUp(200);
+      }
+      updateLivePreview();
+    });
+
+    $('#ntv-upload-font-btn').on('click', function (e) {
+      e.preventDefault();
+
+      if (fontFileFrame) {
+        fontFileFrame.open();
+        return;
+      }
+
+      fontFileFrame = wp.media({
+        title: (data.i18n && data.i18n.selectFontTitle) ? data.i18n.selectFontTitle : 'انتخاب یا بارگذاری فایل فونت (WOFF2 / WOFF / TTF)',
+        button: {
+          text: (data.i18n && data.i18n.selectFontBtn) ? data.i18n.selectFontBtn : 'انتخاب این فونت'
+        },
+        multiple: false
+      });
+
+      fontFileFrame.on('select', function () {
+        const attachment = fontFileFrame.state().get('selection').first().toJSON();
+        if (!attachment || !attachment.url) return;
+
+        $('#ntv-custom-font-url').val(attachment.url);
+        const rawName = (attachment.filename || attachment.title || 'NativlyCustomFont').toString();
+        const cleanName = rawName.replace(/\.(woff2|woff|ttf|otf)$/i, '').trim() || 'NativlyCustomFont';
+        $('#ntv-custom-font-name').val(cleanName);
+        $('#ntv-clear-font-btn').show();
+        updateLivePreview();
+      });
+
+      fontFileFrame.open();
+    });
+
+    $('#ntv-clear-font-btn').on('click', function (e) {
+      e.preventDefault();
+      $('#ntv-custom-font-url').val('');
+      $('#ntv-custom-font-name').val('');
+      $(this).hide();
+      updateLivePreview();
+    });
+
+    $('#ntv-custom-font-url').on('input change', function () {
+      if ($(this).val().trim()) {
+        $('#ntv-clear-font-btn').show();
+      } else {
+        $('#ntv-clear-font-btn').hide();
+      }
       updateLivePreview();
     });
   }
@@ -345,51 +456,134 @@
   }
 
   /**
-   * One-Click Style Presets
+   * 5 Iconic Design System Presets (Auto Brand, Apple Liquid Glass, Material You, Minimal Monochrome, Frosted Dark)
    */
   function initPresets() {
-    const presets = {
-      dark_liquid: {
-        pill_bg: '#0047FF',
-        text_color: '#FFFFFF',
-        inactive_color: 'rgba(255, 255, 255, 0.7)',
-        glass_bg: 'rgba(18, 18, 24, 0.82)',
-        glass_border: 'rgba(255, 255, 255, 0.12)',
-        blur: 50,
-        radius: 100,
-        pill_radius: 100
-      },
-      light_glass: {
-        pill_bg: '#2563EB',
-        text_color: '#FFFFFF',
-        inactive_color: 'rgba(15, 23, 42, 0.65)',
-        glass_bg: 'rgba(255, 255, 255, 0.85)',
-        glass_border: 'rgba(0, 0, 0, 0.08)',
-        blur: 50,
-        radius: 100,
-        pill_radius: 100
-      },
-      cyber_emerald: {
-        pill_bg: '#10B981',
-        text_color: '#FFFFFF',
-        inactive_color: 'rgba(255, 255, 255, 0.7)',
-        glass_bg: 'rgba(6, 30, 20, 0.84)',
-        glass_border: 'rgba(16, 185, 129, 0.25)',
-        blur: 50,
-        radius: 100,
-        pill_radius: 100
-      },
-      sunset_violet: {
-        pill_bg: '#8B5CF6',
-        text_color: '#FFFFFF',
-        inactive_color: 'rgba(255, 255, 255, 0.7)',
-        glass_bg: 'rgba(28, 16, 45, 0.85)',
-        glass_border: 'rgba(139, 92, 246, 0.25)',
-        blur: 55,
-        radius: 100,
-        pill_radius: 100
+    function parseHexRgb(hex) {
+      let c = (hex || '#0066FF').toString().replace('#', '').trim();
+      if (c.length === 3) {
+        c = c[0] + c[0] + c[1] + c[1] + c[2] + c[2];
       }
-    };
+      if (!/^[a-fA-F0-9]{6}$/.test(c)) {
+        return { r: 0, g: 102, b: 255 };
+      }
+      return {
+        r: parseInt(c.slice(0, 2), 16),
+        g: parseInt(c.slice(2, 4), 16),
+        b: parseInt(c.slice(4, 6), 16)
+      };
+    }
+
+    function getRelativeLuminance(hex) {
+      const rgb = parseHexRgb(hex);
+      const toLinear = function (channel) {
+        const v = channel / 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * toLinear(rgb.r) + 0.7152 * toLinear(rgb.g) + 0.0722 * toLinear(rgb.b);
+    }
+
+    function getHighContrastText(hex) {
+      return getRelativeLuminance(hex) > 0.42 ? '#111827' : '#FFFFFF';
+    }
+
+    function buildBrandDarkGlass(hex, alpha) {
+      const rgb = parseHexRgb(hex);
+      const r = Math.round(14 * 0.84 + rgb.r * 0.16);
+      const g = Math.round(17 * 0.84 + rgb.g * 0.16);
+      const b = Math.round(25 * 0.84 + rgb.b * 0.16);
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    function ensureReadableBrandOnLight(hex) {
+      if (getRelativeLuminance(hex) <= 0.58) {
+        return hex;
+      }
+      const rgb = parseHexRgb(hex);
+      const r = Math.max(0, Math.round(rgb.r * 0.55));
+      const g = Math.max(0, Math.round(rgb.g * 0.55));
+      const b = Math.max(0, Math.round(rgb.b * 0.55));
+      return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+    }
+
+    function getSiteBrandColors() {
+      const themeColors = [];
+      if (Array.isArray(data.sitePalette)) {
+        data.sitePalette.forEach(function (item) {
+          if (item && item.type === 'theme' && item.color) {
+            themeColors.push(item.color);
+          }
+        });
+      }
+      if (!themeColors.length) {
+        $('.ntv-inline-swatch:not(.ntv-swatch-suggested)').slice(0, 4).each(function () {
+          const c = $(this).data('color');
+          if (c) themeColors.push(c);
+        });
+      }
+      return {
+        primary: themeColors[0] || '#0066FF',
+        secondary: themeColors[1] || '#1E293B'
+      };
+    }
+
+    function getPresetDefinitions() {
+      const brand = getSiteBrandColors();
+      const m3Text = ensureReadableBrandOnLight(brand.primary);
+
+      return {
+        auto_brand: {
+          pill_bg: brand.primary,
+          text_color: getHighContrastText(brand.primary),
+          inactive_color: 'rgba(255, 255, 255, 0.75)',
+          glass_bg: buildBrandDarkGlass(brand.secondary || brand.primary, 0.86),
+          glass_border: hexToRgba(brand.primary, 24),
+          blurPx: 20,
+          radiusPct: 100,
+          pillRadiusPct: 100
+        },
+        liquid_glass: {
+          pill_bg: 'rgba(255, 255, 255, 0.42)',
+          text_color: '#0F172A',
+          inactive_color: 'rgba(15, 23, 42, 0.78)',
+          glass_bg: 'rgba(255, 255, 255, 0.22)',
+          glass_border: 'rgba(255, 255, 255, 0.45)',
+          blurPx: 24,
+          radiusPct: 100,
+          pillRadiusPct: 100
+        },
+        material_you: {
+          pill_bg: hexToRgba(brand.primary, 18),
+          text_color: m3Text,
+          inactive_color: 'rgba(51, 65, 85, 0.72)',
+          glass_bg: 'rgba(248, 250, 252, 0.96)',
+          glass_border: 'rgba(15, 23, 42, 0.08)',
+          blurPx: 4,
+          radiusPct: 100,
+          pillRadiusPct: 100
+        },
+        minimal_mono: {
+          pill_bg: '#FFFFFF',
+          text_color: '#0A0A0C',
+          inactive_color: 'rgba(255, 255, 255, 0.65)',
+          glass_bg: 'rgba(12, 12, 14, 0.94)',
+          glass_border: 'rgba(255, 255, 255, 0.14)',
+          blurPx: 12,
+          radiusPct: 100,
+          pillRadiusPct: 100
+        },
+        frosted_dark: {
+          pill_bg: '#0066FF',
+          text_color: '#FFFFFF',
+          inactive_color: 'rgba(255, 255, 255, 0.72)',
+          glass_bg: 'rgba(18, 20, 28, 0.86)',
+          glass_border: 'rgba(255, 255, 255, 0.12)',
+          blurPx: 18,
+          radiusPct: 100,
+          pillRadiusPct: 100
+        }
+      };
+    }
 
     function applyRgbaField(fieldId, rgbaValue, defaultHex, defaultOpacity) {
       const field = $('#' + fieldId);
@@ -410,31 +604,36 @@
       }
     }
 
+    function setUnitAwareSlider(sliderId, badgeId, unitInputId, pctValue, pxValue) {
+      const unit = $('#' + unitInputId).val() || '%';
+      const val = unit === 'px' ? pxValue : pctValue;
+      $('#' + sliderId).val(val);
+      $('#' + badgeId).text(val + unit);
+    }
+
     $('.ntv-preset-card').on('click', function () {
       const presetKey = $(this).data('preset');
+      const presets = getPresetDefinitions();
       const p = presets[presetKey];
       if (!p) return;
 
       $('.ntv-preset-card').removeClass('is-selected');
       $(this).addClass('is-selected');
+      $('#ntv-preset-style-input').val(presetKey);
       $('#ntv-active-preset-input').val(presetKey);
 
-      // Apply values to inputs
-      applyRgbaField('ntv-active-pill-bg', p.pill_bg, '#0047FF', 100);
+      // Apply color & opacity values to all 5 color rows
+      applyRgbaField('ntv-active-pill-bg', p.pill_bg, '#0066FF', 100);
       applyRgbaField('ntv-active-text-color', p.text_color, '#FFFFFF', 100);
+      applyRgbaField('ntv-inactive-icon-color', p.inactive_color, '#FFFFFF', 72);
+      applyRgbaField('ntv-glass-bg-color', p.glass_bg, '#12141C', 86);
+      applyRgbaField('ntv-glass-border-color', p.glass_border, '#FFFFFF', 12);
 
-      applyRgbaField('ntv-inactive-icon-color', p.inactive_color, '#FFFFFF', 70);
-      applyRgbaField('ntv-glass-bg-color', p.glass_bg, '#121218', 82);
-      applyRgbaField('ntv-glass-border-color', p.glass_border || 'rgba(255, 255, 255, 0.12)', '#FFFFFF', 12);
-
-      $('#ntv-glass-blur').val(p.blur);
-      $('#ntv-blur-val').text(p.blur + '%');
-
-      $('#ntv-border-radius').val(p.radius);
-      $('#ntv-radius-val').text(p.radius + '%');
-
-      $('#ntv-pill-border-radius').val(p.pill_radius);
-      $('#ntv-pill-radius-val').text(p.pill_radius + '%');
+      // Apply blur & radius values respecting current (% | px) slider units
+      const blurPct = Math.round((p.blurPx / 40) * 100);
+      setUnitAwareSlider('ntv-glass-blur', 'ntv-blur-val', 'ntv-blur-unit', blurPct, p.blurPx);
+      setUnitAwareSlider('ntv-border-radius', 'ntv-radius-val', 'ntv-radius-unit', p.radiusPct, p.radiusPct >= 100 ? 50 : Math.round((p.radiusPct / 100) * 50));
+      setUnitAwareSlider('ntv-pill-border-radius', 'ntv-pill-radius-val', 'ntv-pill-radius-unit', p.pillRadiusPct, p.pillRadiusPct >= 100 ? 50 : Math.round((p.pillRadiusPct / 100) * 50));
 
       updateLivePreview();
     });
@@ -1027,28 +1226,83 @@
     const previewList = $('#ntv-preview-nav-list');
     if (!mockupNav.length || !previewList.length) return;
 
-    // Get current values (using Number.isNaN so 0% is never coerced to fallback)
-    const pillBg = $('#ntv-active-pill-bg').val() || '#0047FF';
+    // Get current values (using Number.isNaN so 0 is never coerced to fallback)
+    const pillBg = $('#ntv-active-pill-bg').val() || '#0066FF';
     const textColor = $('#ntv-active-text-color').val() || '#FFFFFF';
-    const inactiveColor = $('#ntv-inactive-icon-color').val() || 'rgba(255, 255, 255, 0.7)';
-    const glassBg = $('#ntv-glass-bg-color').val() || 'rgba(18, 18, 24, 0.82)';
+    const inactiveColor = $('#ntv-inactive-icon-color').val() || 'rgba(255, 255, 255, 0.72)';
+    const glassBg = $('#ntv-glass-bg-color').val() || 'rgba(18, 20, 28, 0.86)';
     const glassBorder = $('#ntv-glass-border-color').val() || 'rgba(255, 255, 255, 0.12)';
-    const rawBlur = parseInt($('#ntv-glass-blur').val(), 10);
-    const blurPercent = Number.isNaN(rawBlur) ? 50 : rawBlur;
-    const rawRadius = parseInt($('#ntv-border-radius').val(), 10);
-    const radiusPercent = Number.isNaN(rawRadius) ? 100 : rawRadius;
-    const rawPillRadius = parseInt($('#ntv-pill-border-radius').val(), 10);
-    const pillRadiusPercent = Number.isNaN(rawPillRadius) ? 100 : rawPillRadius;
-    const rawOffset = parseInt($('#ntv-mobile-bottom-offset').val(), 10);
-    const offsetPercent = Number.isNaN(rawOffset) ? 25 : rawOffset;
+    const presetStyle = $('#ntv-preset-style-input').val() || $('#ntv-active-preset-input').val() || 'frosted_dark';
 
-    const blurPx = Math.round((blurPercent / 100) * 40);
-    const radiusPx = radiusPercent >= 100 ? 999 : Math.round((radiusPercent / 100) * 30);
-    const pillRadiusPx = pillRadiusPercent >= 100 ? 999 : Math.round((pillRadiusPercent / 100) * 24);
-    const offsetPx = Math.round((offsetPercent / 100) * 64);
+    const blurUnit = $('#ntv-blur-unit').val() || '%';
+    const rawBlur = parseInt($('#ntv-glass-blur').val(), 10);
+    const blurVal = Number.isNaN(rawBlur) ? (blurUnit === 'px' ? 20 : 50) : rawBlur;
+    const blurPx = blurUnit === 'px' ? Math.min(40, Math.max(0, blurVal)) : Math.round((Math.min(100, Math.max(0, blurVal)) / 100) * 40);
+
+    const radiusUnit = $('#ntv-radius-unit').val() || '%';
+    const rawRadius = parseInt($('#ntv-border-radius').val(), 10);
+    const radiusVal = Number.isNaN(rawRadius) ? (radiusUnit === 'px' ? 50 : 100) : rawRadius;
+    const radiusPx = radiusUnit === 'px'
+      ? Math.min(50, Math.max(0, radiusVal))
+      : (radiusVal >= 100 ? 999 : Math.round((Math.min(100, Math.max(0, radiusVal)) / 100) * 50));
+
+    const pillRadiusUnit = $('#ntv-pill-radius-unit').val() || '%';
+    const rawPillRadius = parseInt($('#ntv-pill-border-radius').val(), 10);
+    const pillRadiusVal = Number.isNaN(rawPillRadius) ? (pillRadiusUnit === 'px' ? 50 : 100) : rawPillRadius;
+    const pillRadiusPx = pillRadiusUnit === 'px'
+      ? Math.min(50, Math.max(0, pillRadiusVal))
+      : (pillRadiusVal >= 100 ? 999 : Math.round((Math.min(100, Math.max(0, pillRadiusVal)) / 100) * 50));
+
+    const offsetUnit = $('#ntv-bottom-offset-unit').val() || '%';
+    const rawOffset = parseInt($('#ntv-mobile-bottom-offset').val(), 10);
+    const offsetVal = Number.isNaN(rawOffset) ? (offsetUnit === 'px' ? 12 : 25) : rawOffset;
+    const offsetPx = offsetUnit === 'px'
+      ? Math.min(60, Math.max(0, offsetVal))
+      : Math.round((Math.min(100, Math.max(0, offsetVal)) / 100) * 48);
+
     const widthMode = $('input[name="ntv_settings[navbar_width_mode]"]:checked').val() || 'auto';
     const rawCustomWidth = String($('#ntv-navbar-custom-width').val() || '90%').trim();
     const customWidthCss = /^\d+$/.test(rawCustomWidth) ? rawCustomWidth + 'px' : rawCustomWidth;
+
+    // Preset surface classes on mockup root
+    mockupNav.removeClass('ntv-preset-auto_brand ntv-preset-liquid_glass ntv-preset-material_you ntv-preset-minimal_mono ntv-preset-frosted_dark ntv-preset-custom');
+    mockupNav.addClass('ntv-preset-' + presetStyle);
+
+    // Custom Font Live Preview Injection
+    const fontMode = $('input[name="ntv_settings[font_mode]"]:checked').val() || 'site';
+    const customFontUrl = ($('#ntv-custom-font-url').val() || '').trim();
+    let previewFontStyle = document.getElementById('ntv-admin-preview-font-face');
+
+    if (fontMode === 'custom' && customFontUrl) {
+      if (!previewFontStyle) {
+        previewFontStyle = document.createElement('style');
+        previewFontStyle.id = 'ntv-admin-preview-font-face';
+        document.head.appendChild(previewFontStyle);
+      }
+      const cleanUrl = customFontUrl.replace(/['"();]/g, '');
+      const lowerPath = cleanUrl.split('?')[0].toLowerCase();
+      let format = 'woff2';
+      if (lowerPath.endsWith('.ttf')) {
+        format = 'truetype';
+      } else if (lowerPath.endsWith('.woff')) {
+        format = 'woff';
+      }
+      previewFontStyle.textContent = `@font-face { font-family: 'NativlyCustomFont'; src: url('${cleanUrl}') format('${format}'); font-display: swap; }`;
+      mockupNav[0].style.setProperty('--ntv-font-family', "'NativlyCustomFont', sans-serif");
+      const mockupBubbleEl = document.getElementById('ntv-mockup-bubble-popover');
+      if (mockupBubbleEl) {
+        mockupBubbleEl.style.setProperty('--ntv-font-family', "'NativlyCustomFont', sans-serif");
+      }
+    } else {
+      if (previewFontStyle) {
+        previewFontStyle.textContent = '';
+      }
+      mockupNav[0].style.removeProperty('--ntv-font-family');
+      const mockupBubbleEl = document.getElementById('ntv-mockup-bubble-popover');
+      if (mockupBubbleEl) {
+        mockupBubbleEl.style.removeProperty('--ntv-font-family');
+      }
+    }
 
     // Width classes
     mockupNav.removeClass('ntv-width-auto ntv-width-full ntv-width-custom');
@@ -1086,12 +1340,16 @@
       el.style.setProperty('--ntv-bottom-offset', offsetPx + 'px');
     });
 
+    const backdropVal = presetStyle === 'material_you'
+      ? 'blur(' + blurPx + 'px)'
+      : 'blur(' + blurPx + 'px) saturate(180%)';
+
     glassNav[0].style.setProperty('border-radius', radiusPx + 'px', 'important');
     glassNav.css({
       'background': glassBg,
       'border-color': glassBorder,
-      'backdrop-filter': 'blur(' + blurPx + 'px) saturate(180%)',
-      '-webkit-backdrop-filter': 'blur(' + blurPx + 'px) saturate(180%)'
+      'backdrop-filter': backdropVal,
+      '-webkit-backdrop-filter': backdropVal
     });
 
     // Build Preview Items from Repeater
@@ -1182,6 +1440,8 @@
 
     previewList.html(itemsHtml);
 
+    const activePillShadow = presetStyle === 'liquid_glass' ? 'inset 0 1px 0 rgba(255, 255, 255, 0.65)' : 'none';
+
     // Directly apply dynamic colors and pill radius to active and inactive items
     previewList.find('.ntv-nav-item').each(function () {
       this.style.setProperty('border-radius', pillRadiusPx + 'px', 'important');
@@ -1189,14 +1449,15 @@
     previewList.find('.ntv-nav-item.is-active').css({
       'background': pillBg,
       'color': textColor,
-      'box-shadow': 'none'
+      'box-shadow': activePillShadow
     });
     previewList.find('.ntv-nav-item.is-active .ntv-label').css({
       'color': textColor
     });
     previewList.find('.ntv-nav-item:not(.is-active)').css({
       'background': 'transparent',
-      'color': inactiveColor
+      'color': inactiveColor,
+      'box-shadow': 'none'
     });
     previewList.find('.ntv-nav-item:not(.is-active) .ntv-label').css({
       'color': inactiveColor
@@ -1206,7 +1467,8 @@
     previewList.find('.ntv-nav-item:not(.ntv-more-trigger-item)').off('click').on('click', function () {
       previewList.find('.ntv-nav-item').removeClass('is-active').css({
         'background': 'transparent',
-        'color': inactiveColor
+        'color': inactiveColor,
+        'box-shadow': 'none'
       }).each(function () {
         this.style.setProperty('border-radius', pillRadiusPx + 'px', 'important');
       });
@@ -1216,7 +1478,7 @@
       $(this).addClass('is-active').css({
         'background': pillBg,
         'color': textColor,
-        'box-shadow': 'none'
+        'box-shadow': activePillShadow
       });
       this.style.setProperty('border-radius', pillRadiusPx + 'px', 'important');
       $(this).find('.ntv-label').css({ 'color': textColor });
