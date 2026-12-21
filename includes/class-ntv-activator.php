@@ -100,7 +100,7 @@ class NTV_Activator {
 		$home_url   = function_exists( 'home_url' ) ? home_url( '/' ) : '/';
 
 		self::$defaults = array(
-			'_version'                  => defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.0',
+			'_version'                  => defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.1',
 
 			// Navigation items source: 'custom' or 'wp_menu'.
 			'menu_source'               => 'custom',
@@ -180,11 +180,11 @@ class NTV_Activator {
 			'style_preset'              => 'frosted_dark',
 			'active_preset'             => 'frosted_dark',
 			'preset_style'              => 'frosted_dark',
-			'active_pill_bg'            => '#0066FF',
-			'active_text_color'         => '#FFFFFF',
-			'inactive_icon_color'       => 'rgba(255, 255, 255, 0.72)',
-			'glass_bg_color'            => 'rgba(18, 20, 28, 0.86)',
-			'glass_border_color'        => 'rgba(255, 255, 255, 0.12)',
+			'active_pill_bg'            => 'rgba(0, 102, 255, 1)',
+			'active_text_color'         => 'rgba(255, 255, 255, 1)',
+			'inactive_icon_color'       => 'rgba(255, 255, 255, 0.86)',
+			'glass_bg_color'            => 'rgba(15, 18, 26, 0.86)',
+			'glass_border_color'        => 'rgba(255, 255, 255, 0.14)',
 			'glass_opacity'             => 0.86,
 			'glass_blur'                => 50,
 			'blur_unit'                 => '%',

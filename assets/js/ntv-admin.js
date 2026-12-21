@@ -32,21 +32,29 @@
    * Helper: RGBA to Hex and Opacity
    */
   function rgbaToHexAndOpacity(rgbaStr, defaultHex, defaultOpacity) {
-    if (!rgbaStr) return { hex: defaultHex || '#FFFFFF', opacity: defaultOpacity || 100 };
-    const match = rgbaStr.match(/rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*([0-9.]+)\s*\)/i);
+    const fallbackHex = defaultHex || '#FFFFFF';
+    const fallbackOp = typeof defaultOpacity === 'number' ? defaultOpacity : 100;
+    if (!rgbaStr) return { hex: fallbackHex, opacity: fallbackOp };
+
+    const trimmed = String(rgbaStr).trim();
+    const match = trimmed.match(/rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*([0-9.]+))?\s*\)/i);
     if (match) {
-      const r = parseInt(match[1], 10);
-      const g = parseInt(match[2], 10);
-      const b = parseInt(match[3], 10);
-      const a = parseFloat(match[4]);
+      const r = Math.min(255, Math.max(0, parseInt(match[1], 10)));
+      const g = Math.min(255, Math.max(0, parseInt(match[2], 10)));
+      const b = Math.min(255, Math.max(0, parseInt(match[3], 10)));
+      const a = typeof match[4] !== 'undefined' ? parseFloat(match[4]) : 1;
       const hex = '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
       const opacity = Math.round(a * 100);
       return { hex: hex, opacity: Math.max(0, Math.min(100, opacity)) };
     }
-    if (/^#([a-f0-9]{3}|[a-f0-9]{6})$/i.test(rgbaStr)) {
-      return { hex: rgbaStr.toUpperCase(), opacity: 100 };
+    if (/^#([a-f0-9]{3})$/i.test(trimmed)) {
+      const s = trimmed.slice(1).toUpperCase();
+      return { hex: '#' + s[0] + s[0] + s[1] + s[1] + s[2] + s[2], opacity: 100 };
     }
-    return { hex: defaultHex || '#FFFFFF', opacity: defaultOpacity || 100 };
+    if (/^#([a-f0-9]{6})$/i.test(trimmed)) {
+      return { hex: trimmed.toUpperCase(), opacity: 100 };
+    }
+    return { hex: fallbackHex, opacity: fallbackOp };
   }
 
   /**
@@ -484,26 +492,30 @@
     }
 
     function getHighContrastText(hex) {
-      return getRelativeLuminance(hex) > 0.42 ? '#111827' : '#FFFFFF';
+      return getRelativeLuminance(hex) > 0.36 ? '#0F172A' : '#FFFFFF';
     }
 
-    function buildBrandDarkGlass(hex, alpha) {
-      const rgb = parseHexRgb(hex);
-      const r = Math.round(14 * 0.84 + rgb.r * 0.16);
-      const g = Math.round(17 * 0.84 + rgb.g * 0.16);
-      const b = Math.round(25 * 0.84 + rgb.b * 0.16);
-      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-    }
+    function darkenBrandToMaxLuminance(hex, maxLum) {
+      const targetMax = typeof maxLum === 'number' ? maxLum : 0.28;
+      let rgb = parseHexRgb(hex);
+      let currentHex = '#' + ((1 << 24) + (rgb.r << 16) + (rgb.g << 8) + rgb.b).toString(16).slice(1).toUpperCase();
 
-    function ensureReadableBrandOnLight(hex) {
-      if (getRelativeLuminance(hex) <= 0.58) {
-        return hex;
+      if (getRelativeLuminance(currentHex) <= targetMax) {
+        return currentHex;
       }
-      const rgb = parseHexRgb(hex);
-      const r = Math.max(0, Math.round(rgb.r * 0.55));
-      const g = Math.max(0, Math.round(rgb.g * 0.55));
-      const b = Math.max(0, Math.round(rgb.b * 0.55));
-      return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+
+      for (let step = 0; step < 40; step++) {
+        rgb = {
+          r: Math.max(0, Math.round(rgb.r * 0.88)),
+          g: Math.max(0, Math.round(rgb.g * 0.88)),
+          b: Math.max(0, Math.round(rgb.b * 0.88))
+        };
+        currentHex = '#' + ((1 << 24) + (rgb.r << 16) + (rgb.g << 8) + rgb.b).toString(16).slice(1).toUpperCase();
+        if (getRelativeLuminance(currentHex) <= targetMax || (rgb.r <= 15 && rgb.g <= 23 && rgb.b <= 42)) {
+          break;
+        }
+      }
+      return currentHex;
     }
 
     function getSiteBrandColors() {
@@ -529,78 +541,103 @@
 
     function getPresetDefinitions() {
       const brand = getSiteBrandColors();
-      const m3Text = ensureReadableBrandOnLight(brand.primary);
+      const m3DarkHex = darkenBrandToMaxLuminance(brand.primary, 0.28);
+      const autoTextHex = getHighContrastText(brand.primary);
 
-      return {
+      const computed = {
         auto_brand: {
-          pill_bg: brand.primary,
-          text_color: getHighContrastText(brand.primary),
-          inactive_color: 'rgba(255, 255, 255, 0.75)',
-          glass_bg: buildBrandDarkGlass(brand.secondary || brand.primary, 0.86),
-          glass_border: hexToRgba(brand.primary, 24),
+          pill_bg: hexToRgba(brand.primary, 100),
+          text_color: hexToRgba(autoTextHex, 100),
+          inactive_color: 'rgba(255, 255, 255, 0.88)',
+          glass_bg: 'rgba(16, 18, 26, 0.88)',
+          glass_border: 'rgba(255, 255, 255, 0.14)',
           blurPx: 20,
           radiusPct: 100,
           pillRadiusPct: 100
         },
         liquid_glass: {
-          pill_bg: 'rgba(255, 255, 255, 0.42)',
-          text_color: '#0F172A',
-          inactive_color: 'rgba(15, 23, 42, 0.78)',
-          glass_bg: 'rgba(255, 255, 255, 0.22)',
-          glass_border: 'rgba(255, 255, 255, 0.45)',
-          blurPx: 24,
+          pill_bg: 'rgba(255, 255, 255, 0.24)',
+          text_color: 'rgba(255, 255, 255, 1)',
+          inactive_color: 'rgba(255, 255, 255, 0.90)',
+          glass_bg: 'rgba(26, 28, 36, 0.42)',
+          glass_border: 'rgba(255, 255, 255, 0.28)',
+          blurPx: 22,
           radiusPct: 100,
           pillRadiusPct: 100
         },
         material_you: {
-          pill_bg: hexToRgba(brand.primary, 18),
-          text_color: m3Text,
-          inactive_color: 'rgba(51, 65, 85, 0.72)',
+          pill_bg: hexToRgba(brand.primary, 16),
+          text_color: hexToRgba(m3DarkHex, 100),
+          inactive_color: 'rgba(30, 41, 59, 0.88)',
           glass_bg: 'rgba(248, 250, 252, 0.96)',
-          glass_border: 'rgba(15, 23, 42, 0.08)',
-          blurPx: 4,
+          glass_border: 'rgba(15, 23, 42, 0.10)',
+          blurPx: 8,
           radiusPct: 100,
           pillRadiusPct: 100
         },
         minimal_mono: {
-          pill_bg: '#FFFFFF',
-          text_color: '#0A0A0C',
-          inactive_color: 'rgba(255, 255, 255, 0.65)',
-          glass_bg: 'rgba(12, 12, 14, 0.94)',
-          glass_border: 'rgba(255, 255, 255, 0.14)',
-          blurPx: 12,
+          pill_bg: 'rgba(255, 255, 255, 1)',
+          text_color: 'rgba(11, 11, 15, 1)',
+          inactive_color: 'rgba(255, 255, 255, 0.85)',
+          glass_bg: 'rgba(11, 11, 15, 0.94)',
+          glass_border: 'rgba(255, 255, 255, 0.16)',
+          blurPx: 14,
           radiusPct: 100,
           pillRadiusPct: 100
         },
         frosted_dark: {
-          pill_bg: '#0066FF',
-          text_color: '#FFFFFF',
-          inactive_color: 'rgba(255, 255, 255, 0.72)',
-          glass_bg: 'rgba(18, 20, 28, 0.86)',
-          glass_border: 'rgba(255, 255, 255, 0.12)',
-          blurPx: 18,
+          pill_bg: 'rgba(0, 102, 255, 1)',
+          text_color: 'rgba(255, 255, 255, 1)',
+          inactive_color: 'rgba(255, 255, 255, 0.86)',
+          glass_bg: 'rgba(15, 18, 26, 0.86)',
+          glass_border: 'rgba(255, 255, 255, 0.14)',
+          blurPx: 20,
           radiusPct: 100,
           pillRadiusPct: 100
         }
       };
+
+      if (data.presets && typeof data.presets === 'object') {
+        Object.keys(computed).forEach(function (key) {
+          const srv = data.presets[key];
+          if (srv && typeof srv === 'object') {
+            computed[key] = {
+              pill_bg: srv.active_pill_bg || computed[key].pill_bg,
+              text_color: srv.active_text_color || computed[key].text_color,
+              inactive_color: srv.inactive_icon_color || computed[key].inactive_color,
+              glass_bg: srv.glass_bg_color || computed[key].glass_bg,
+              glass_border: srv.glass_border_color || computed[key].glass_border,
+              blurPx: typeof srv.blur_px === 'number' ? srv.blur_px : computed[key].blurPx,
+              radiusPct: typeof srv.radius_pct === 'number' ? srv.radius_pct : computed[key].radiusPct,
+              pillRadiusPct: typeof srv.pill_radius_pct === 'number' ? srv.pill_radius_pct : computed[key].pillRadiusPct
+            };
+          }
+        });
+      }
+
+      return computed;
     }
 
     function applyRgbaField(fieldId, rgbaValue, defaultHex, defaultOpacity) {
       const field = $('#' + fieldId);
-      field.val(rgbaValue);
       const wrap = field.closest('.ntv-color-with-opacity');
       if (wrap.length) {
         const parsed = rgbaToHexAndOpacity(rgbaValue, defaultHex, defaultOpacity);
         const baseColorInput = wrap.find('.ntv-rgba-base-color');
         const slider = wrap.find('.ntv-opacity-slider');
         const valText = wrap.find('.ntv-opacity-val');
+        const canonicalRgba = hexToRgba(parsed.hex, parsed.opacity);
 
+        // Update slider BEFORE wpColorPicker('color', ...) so Iris's synchronous change() callback reads the new opacity!
+        slider.val(parsed.opacity);
+        valText.text(parsed.opacity + '%');
         baseColorInput.val(parsed.hex);
         if (baseColorInput.wpColorPicker) {
           baseColorInput.wpColorPicker('color', parsed.hex);
         }
-        slider.val(parsed.opacity);
-        valText.text(parsed.opacity + '%');
+        field.val(String(rgbaValue).trim().toLowerCase().startsWith('rgba(') ? rgbaValue : canonicalRgba);
+      } else {
+        field.val(rgbaValue);
       }
     }
 
@@ -625,9 +662,9 @@
       // Apply color & opacity values to all 5 color rows
       applyRgbaField('ntv-active-pill-bg', p.pill_bg, '#0066FF', 100);
       applyRgbaField('ntv-active-text-color', p.text_color, '#FFFFFF', 100);
-      applyRgbaField('ntv-inactive-icon-color', p.inactive_color, '#FFFFFF', 72);
-      applyRgbaField('ntv-glass-bg-color', p.glass_bg, '#12141C', 86);
-      applyRgbaField('ntv-glass-border-color', p.glass_border, '#FFFFFF', 12);
+      applyRgbaField('ntv-inactive-icon-color', p.inactive_color, '#FFFFFF', 86);
+      applyRgbaField('ntv-glass-bg-color', p.glass_bg, '#0F121A', 86);
+      applyRgbaField('ntv-glass-border-color', p.glass_border, '#FFFFFF', 14);
 
       // Apply blur & radius values respecting current (% | px) slider units
       const blurPct = Math.round((p.blurPx / 40) * 100);
@@ -1340,9 +1377,12 @@
       el.style.setProperty('--ntv-bottom-offset', offsetPx + 'px');
     });
 
-    const backdropVal = presetStyle === 'material_you'
-      ? 'blur(' + blurPx + 'px)'
-      : 'blur(' + blurPx + 'px) saturate(180%)';
+    let backdropVal = 'blur(' + blurPx + 'px) saturate(180%)';
+    if (presetStyle === 'liquid_glass') {
+      backdropVal = 'blur(' + blurPx + 'px) saturate(195%) brightness(1.08)';
+    } else if (presetStyle === 'material_you') {
+      backdropVal = 'blur(' + blurPx + 'px)';
+    }
 
     glassNav[0].style.setProperty('border-radius', radiusPx + 'px', 'important');
     glassNav.css({
@@ -1379,7 +1419,7 @@
       }
 
       itemsHtml += `
-        <a href="javascript:void(0)" class="ntv-nav-item ${activeClass}" data-index="${idx}">
+        <a href="javascript:void(0)" class="ntv-nav-item ntv-nav-link ${activeClass}" data-index="${idx}">
           <span class="ntv-icon-wrap ntv-nav-icon" aria-hidden="true">
             ${iconSvg}
             ${badgeHtml}
@@ -1398,10 +1438,10 @@
 
       itemsHtml += `
         <a href="javascript:void(0)" class="ntv-nav-item ntv-more-trigger-item" id="ntv-mockup-more-trigger" title="${moreTitle}">
-          <span class="ntv-icon-wrap" aria-hidden="true">
+          <span class="ntv-icon-wrap ntv-nav-icon" aria-hidden="true">
             ${moreSvg}
           </span>
-          <span class="ntv-label">${moreTitle}</span>
+          <span class="ntv-label ntv-nav-label">${moreTitle}</span>
         </a>
       `;
 
@@ -1440,7 +1480,12 @@
 
     previewList.html(itemsHtml);
 
-    const activePillShadow = presetStyle === 'liquid_glass' ? 'inset 0 1px 0 rgba(255, 255, 255, 0.65)' : 'none';
+    const activePillShadow = presetStyle === 'liquid_glass'
+      ? 'inset 0 1px 0.5px rgba(255, 255, 255, 0.50), inset 0 -1px 1px rgba(0, 0, 0, 0.15)'
+      : 'none';
+    const activePillBorder = presetStyle === 'liquid_glass'
+      ? '1px solid rgba(255, 255, 255, 0.22)'
+      : 'none';
 
     // Directly apply dynamic colors and pill radius to active and inactive items
     previewList.find('.ntv-nav-item').each(function () {
@@ -1449,17 +1494,27 @@
     previewList.find('.ntv-nav-item.is-active').css({
       'background': pillBg,
       'color': textColor,
-      'box-shadow': activePillShadow
+      'box-shadow': activePillShadow,
+      'border': activePillBorder
     });
     previewList.find('.ntv-nav-item.is-active .ntv-label').css({
+      'color': textColor
+    });
+    previewList.find('.ntv-nav-item.is-active svg').css({
+      'stroke': textColor,
       'color': textColor
     });
     previewList.find('.ntv-nav-item:not(.is-active)').css({
       'background': 'transparent',
       'color': inactiveColor,
-      'box-shadow': 'none'
+      'box-shadow': 'none',
+      'border': 'none'
     });
     previewList.find('.ntv-nav-item:not(.is-active) .ntv-label').css({
+      'color': inactiveColor
+    });
+    previewList.find('.ntv-nav-item:not(.is-active) svg').css({
+      'stroke': inactiveColor,
       'color': inactiveColor
     });
 
@@ -1468,7 +1523,8 @@
       previewList.find('.ntv-nav-item').removeClass('is-active').css({
         'background': 'transparent',
         'color': inactiveColor,
-        'box-shadow': 'none'
+        'box-shadow': 'none',
+        'border': 'none'
       }).each(function () {
         this.style.setProperty('border-radius', pillRadiusPx + 'px', 'important');
       });
@@ -1478,7 +1534,8 @@
       $(this).addClass('is-active').css({
         'background': pillBg,
         'color': textColor,
-        'box-shadow': activePillShadow
+        'box-shadow': activePillShadow,
+        'border': activePillBorder
       });
       this.style.setProperty('border-radius', pillRadiusPx + 'px', 'important');
       $(this).find('.ntv-label').css({ 'color': textColor });

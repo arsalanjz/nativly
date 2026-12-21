@@ -462,20 +462,26 @@ class NTV_Navbar {
 		$css .= ".ntv-glass-nav-container.ntv-width-custom .ntv-glass-nav { width: 100% !important; }\n";
 		$css .= ".ntv-glass-nav-container.ntv-width-custom .ntv-nav-list { width: 100% !important; justify-content: space-around !important; }\n";
 		$css .= "#ntv-navbar-root, #ntv-glass-navbar, .ntv-nav-item, .ntv-nav-link, .ntv-nav-label, .ntv-label, .ntv-more-trigger, .ntv-bubble-item, .ntv-bubble-item-title, #ntv-pwa-toast-container, #ntv-install-prompt-banner, #ntv-install-prompt-banner button, .ntv-install-title, .ntv-install-desc, #ntv-ios-guide-modal, #ntv-ios-guide-modal button, .ntv-ios-title, .ntv-ios-subtitle, .ntv-ios-step, .ntv-glass-toast, .ntv-toast-text, .ntv-toast-action { font-family: var(--ntv-font-family, inherit) !important; }\n";
-		$css .= ".ntv-glass-nav { display: inline-flex !important; align-items: center !important; justify-content: center !important; pointer-events: auto !important; background: var(--ntv-glass-bg, rgba(18, 18, 24, 0.82)) !important; border: 1px solid var(--ntv-glass-border, rgba(255, 255, 255, 0.12)) !important; border-radius: var(--ntv-radius, 999px) !important; padding: 6px !important; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.15) !important; -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(180%) !important; backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(180%) !important; box-sizing: border-box !important; font-family: var(--ntv-font-family, inherit) !important; }\n";
-		$css .= ".ntv-preset-liquid_glass .ntv-glass-nav, .ntv-preset-liquid_glass .ntv-glass-bubble-popover { -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 24px)) saturate(180%) !important; backdrop-filter: blur(var(--ntv-glass-blur, 24px)) saturate(180%) !important; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.18), 0 14px 36px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.08) !important; }\n";
-		$css .= ".ntv-preset-material_you .ntv-glass-nav { -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 4px)) !important; backdrop-filter: blur(var(--ntv-glass-blur, 4px)) !important; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.10), 0 1px 4px rgba(15, 23, 42, 0.06) !important; }\n";
+		$css .= ".ntv-glass-nav { position: relative !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; pointer-events: auto !important; background: var(--ntv-glass-bg, rgba(15, 18, 26, 0.86)) !important; border: 1px solid var(--ntv-glass-border, rgba(255, 255, 255, 0.14)) !important; border-radius: var(--ntv-radius, 999px) !important; padding: 6px !important; box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35), 0 2px 8px rgba(0, 0, 0, 0.15) !important; -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(180%) !important; backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(180%) !important; box-sizing: border-box !important; font-family: var(--ntv-font-family, inherit) !important; overflow: visible !important; }\n";
+		$css .= ".ntv-preset-liquid_glass .ntv-glass-nav, .ntv-preset-liquid_glass .ntv-glass-bubble-popover { background: var(--ntv-glass-bg, rgba(26, 28, 36, 0.42)) !important; border: 1px solid var(--ntv-glass-border, rgba(255, 255, 255, 0.28)) !important; -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 22px)) saturate(195%) brightness(1.08) !important; backdrop-filter: blur(var(--ntv-glass-blur, 22px)) saturate(195%) brightness(1.08) !important; box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.52), inset 0 -1px 1px rgba(255, 255, 255, 0.14), 0 14px 36px rgba(0, 0, 0, 0.34) !important; }\n";
+		$css .= ".ntv-preset-liquid_glass .ntv-glass-nav::before { content: '' !important; position: absolute !important; inset: 0 !important; border-radius: inherit !important; pointer-events: none !important; background: linear-gradient(135deg, rgba(255,255,255,0.28) 0%, rgba(255,255,255,0.04) 38%, rgba(255,255,255,0) 62%, rgba(255,255,255,0.14) 100%) !important; z-index: 0 !important; }\n";
+		$css .= ".ntv-preset-liquid_glass .ntv-nav-list { position: relative !important; z-index: 1 !important; }\n";
+		$css .= ".ntv-preset-material_you .ntv-glass-nav { -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 8px)) !important; backdrop-filter: blur(var(--ntv-glass-blur, 8px)) !important; box-shadow: 0 6px 20px rgba(15, 23, 42, 0.10), 0 1px 4px rgba(15, 23, 42, 0.06) !important; }\n";
 		$css .= ".ntv-preset-minimal_mono .ntv-glass-nav { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48) !important; }\n";
 		$css .= ".ntv-nav-list { display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: space-around !important; list-style: none !important; margin: 0 !important; padding: 0 !important; gap: 4px !important; box-sizing: border-box !important; }\n";
-		$css .= ".ntv-nav-item { list-style: none !important; margin: 0 !important; padding: 0 12px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; height: 44px !important; min-width: 44px !important; border-radius: var(--ntv-pill-radius, 999px) !important; color: var(--ntv-inactive-color, rgba(255, 255, 255, 0.7)) !important; text-decoration: none !important; font-family: var(--ntv-font-family, inherit) !important; font-size: 13.5px !important; font-weight: 600 !important; white-space: nowrap !important; cursor: pointer !important; background: transparent !important; border: none !important; outline: none !important; box-sizing: border-box !important; position: relative !important; }\n";
-		$css .= ".ntv-nav-link { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 8px !important; text-decoration: none !important; padding: 10px 14px !important; border-radius: var(--ntv-pill-radius, 999px) !important; white-space: nowrap !important; color: inherit !important; font-family: var(--ntv-font-family, inherit) !important; }\n";
+		$css .= ".ntv-nav-item { list-style: none !important; margin: 0 !important; padding: 0 12px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 7px !important; line-height: 1 !important; height: 44px !important; min-width: 44px !important; border-radius: var(--ntv-pill-radius, 999px) !important; color: var(--ntv-inactive-icon, rgba(255, 255, 255, 0.86)) !important; text-decoration: none !important; font-family: var(--ntv-font-family, inherit) !important; font-size: 13.5px !important; font-weight: 600 !important; white-space: nowrap !important; cursor: pointer !important; background: transparent !important; border: none !important; outline: none !important; box-sizing: border-box !important; position: relative !important; }\n";
+		$css .= ".ntv-nav-link { display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 7px !important; line-height: 1 !important; text-decoration: none !important; border-radius: var(--ntv-pill-radius, 999px) !important; white-space: nowrap !important; font-family: var(--ntv-font-family, inherit) !important; }\n";
+		$css .= "#ntv-glass-navbar a.ntv-nav-item:not(.is-active), .ntv-nav-item:not(.is-active), .ntv-nav-item:not(.is-active).ntv-nav-link, .ntv-nav-item:not(.is-active) .ntv-nav-link { color: var(--ntv-inactive-icon) !important; }\n";
+		$css .= ".ntv-nav-item:not(.is-active) .ntv-nav-icon, .ntv-nav-item:not(.is-active) .ntv-icon-wrap, .ntv-nav-item:not(.is-active) .ntv-nav-icon svg, .ntv-nav-item:not(.is-active) .ntv-icon-wrap svg { color: var(--ntv-inactive-icon) !important; stroke: var(--ntv-inactive-icon) !important; }\n";
 		$css .= ".ntv-nav-item:not(.is-active) .ntv-nav-label, .ntv-nav-item:not(.is-active) .ntv-label { display: none !important; max-width: 0 !important; opacity: 0 !important; overflow: hidden !important; }\n";
-		$css .= ".ntv-nav-item.is-active, .ntv-nav-item.is-active .ntv-nav-link { background: var(--ntv-active-bg, #0047FF) !important; color: var(--ntv-active-text, #FFFFFF) !important; border-radius: var(--ntv-pill-radius, 999px) !important; box-shadow: none !important; }\n";
-		$css .= ".ntv-preset-liquid_glass .ntv-nav-item.is-active { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65) !important; }\n";
+		$css .= "#ntv-glass-navbar a.ntv-nav-item.is-active, .ntv-nav-item.is-active, .ntv-nav-item.is-active .ntv-nav-link { background: var(--ntv-active-bg, #0066FF) !important; color: var(--ntv-active-text, #FFFFFF) !important; border-radius: var(--ntv-pill-radius, 999px) !important; box-shadow: none !important; }\n";
+		$css .= ".ntv-nav-item.is-active .ntv-nav-icon, .ntv-nav-item.is-active .ntv-icon-wrap, .ntv-nav-item.is-active .ntv-nav-icon svg, .ntv-nav-item.is-active .ntv-icon-wrap svg { color: var(--ntv-active-text, #FFFFFF) !important; stroke: var(--ntv-active-text, #FFFFFF) !important; }\n";
+		$css .= ".ntv-preset-liquid_glass #ntv-glass-navbar a.ntv-nav-item.is-active, .ntv-preset-liquid_glass .ntv-nav-item.is-active, .ntv-preset-liquid_glass .ntv-nav-item.is-active .ntv-nav-link { box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.50), inset 0 -1px 1px rgba(0, 0, 0, 0.15) !important; border: 1px solid rgba(255, 255, 255, 0.22) !important; }\n";
 		$css .= ".ntv-nav-item.is-active { padding: 0 18px !important; }\n";
-		$css .= ".ntv-nav-item.is-active .ntv-nav-label, .ntv-nav-item.is-active .ntv-label { display: inline-block !important; font-size: 13px !important; font-weight: 600 !important; color: var(--ntv-active-text, #FFFFFF) !important; opacity: 1 !important; max-width: 140px !important; margin-inline-start: 8px !important; }\n";
-		$css .= ".ntv-nav-icon, .ntv-icon-wrap { position: relative !important; display: inline-flex !important; width: 24px !important; height: 24px !important; align-items: center !important; justify-content: center !important; flex-shrink: 0 !important; color: inherit !important; overflow: visible !important; }\n";
-		$css .= ".ntv-nav-icon svg, .ntv-icon-wrap svg { width: 22px !important; height: 22px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2.2 !important; display: block !important; }\n";
+		$css .= ".ntv-nav-label, .ntv-label { display: inline-flex !important; align-items: center !important; height: 22px !important; line-height: 1 !important; margin: 0 !important; padding: 2px 0 0 0 !important; vertical-align: middle !important; font-size: 13px !important; font-weight: 600 !important; }\n";
+		$css .= ".ntv-nav-item.is-active .ntv-nav-label, .ntv-nav-item.is-active .ntv-label { display: inline-flex !important; align-items: center !important; height: 22px !important; line-height: 1 !important; margin: 0 !important; padding: 2px 0 0 0 !important; vertical-align: middle !important; font-size: 13px !important; font-weight: 600 !important; color: var(--ntv-active-text, #FFFFFF) !important; opacity: 1 !important; max-width: 140px !important; }\n";
+		$css .= ".ntv-nav-icon, .ntv-icon-wrap { position: relative !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 22px !important; height: 22px !important; line-height: 0 !important; flex-shrink: 0 !important; color: inherit !important; overflow: visible !important; }\n";
+		$css .= ".ntv-nav-icon svg, .ntv-icon-wrap svg { display: block !important; width: 20px !important; height: 20px !important; margin: 0 !important; stroke: currentColor !important; fill: none !important; stroke-width: 2.2 !important; }\n";
 		$css .= ".ntv-cart-badge, .ntv-badge { position: absolute !important; top: -7px !important; right: -9px !important; left: auto !important; min-width: 16px !important; height: 16px !important; padding: 0 4px !important; border-radius: 999px !important; font-size: 10px !important; font-weight: 700 !important; line-height: 16px !important; text-align: center !important; background: #ef4444 !important; color: #ffffff !important; border: 1.5px solid rgba(18, 18, 24, 0.9) !important; box-sizing: border-box !important; z-index: 5 !important; pointer-events: none !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; }\n";
 		$css .= "[dir='rtl'] .ntv-cart-badge, .rtl .ntv-cart-badge { right: auto !important; left: -9px !important; }\n";
 		$css .= ".ntv-cart-badge.is-empty, .ntv-badge.is-empty { display: none !important; }\n";
@@ -855,6 +861,15 @@ class NTV_Navbar {
 		</style>
 		<!-- Nativly SPA Top Loader Bar -->
 		<div id="ntv-top-loader" aria-hidden="true"></div>
+		<!-- Nativly Liquid Glass Optical Refraction Filter -->
+		<svg id="ntv-liquid-svg-defs" style="position:absolute;width:0;height:0;pointer-events:none;" aria-hidden="true">
+			<defs>
+				<filter id="ntv-liquid-refract">
+					<feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="2" result="noise"/>
+					<feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+				</filter>
+			</defs>
+		</svg>
 		<!-- Nativly Expanding Glassmorphic Navbar -->
 		<div id="ntv-navbar-root" class="<?php echo esc_attr( implode( ' ', $wrapper_classes ) ); ?>" dir="<?php echo esc_attr( $dir_attr ); ?>" data-no-optimize="1" data-no-lazy="1">
 			<?php if ( $enable_more_menu && ! empty( $more_items ) ) : ?>
@@ -896,7 +911,7 @@ class NTV_Navbar {
 					<?php
 					foreach ( $items as $idx => $item ) :
 						$is_active    = ( $idx === $active_index );
-						$item_classes = array( 'ntv-nav-item' );
+						$item_classes = array( 'ntv-nav-item', 'ntv-nav-link' );
 						if ( $is_active ) {
 							$item_classes[] = 'is-active';
 						}
@@ -924,7 +939,7 @@ class NTV_Navbar {
 						   <?php echo $is_active ? 'aria-current="page"' : ''; ?>
 						   data-item-id="<?php echo esc_attr( $item['id'] ?? ( 'item-' . $idx ) ); ?>"
 						   title="<?php echo esc_attr( $item_title ); ?>">
-							<span class="ntv-icon-wrap" aria-hidden="true">
+							<span class="ntv-icon-wrap ntv-nav-icon" aria-hidden="true">
 								<?php
 								// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 								echo $icon_markup;
@@ -938,7 +953,7 @@ class NTV_Navbar {
 									<span class="ntv-badge ntv-custom-badge"><?php echo esc_html( $badge_text ); ?></span>
 								<?php endif; ?>
 							</span>
-							<span class="ntv-label"><?php echo esc_html( $item_title ); ?></span>
+							<span class="ntv-label ntv-nav-label"><?php echo esc_html( $item_title ); ?></span>
 						</a>
 					<?php endforeach; ?>
 
@@ -956,10 +971,10 @@ class NTV_Navbar {
 						        aria-expanded="false"
 						        aria-controls="ntv-glass-bubble-popover"
 						        title="<?php echo esc_attr( $more_title ); ?>">
-							<span class="ntv-icon-wrap" aria-hidden="true">
+							<span class="ntv-icon-wrap ntv-nav-icon" aria-hidden="true">
 								<?php echo NTV_Icons::get_icon_svg( $more_icon ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 							</span>
-							<span class="ntv-label"><?php echo esc_html( $more_title ); ?></span>
+							<span class="ntv-label ntv-nav-label"><?php echo esc_html( $more_title ); ?></span>
 						</button>
 					<?php endif; ?>
 				</div>

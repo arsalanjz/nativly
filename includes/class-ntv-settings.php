@@ -222,6 +222,161 @@ class NTV_Settings {
 	}
 
 	/**
+	 * Convert a HEX color to an rgba(r, g, b, alpha) string.
+	 *
+	 * @param string $hex   HEX color string.
+	 * @param float  $alpha Opacity from 0.0 to 1.0.
+	 * @return string
+	 */
+	public static function hex_to_rgba_string( $hex, $alpha = 1.0 ) {
+		$norm = ltrim( self::normalize_hex_color( $hex ), '#' );
+		if ( 6 !== strlen( $norm ) ) {
+			$norm = '0066FF';
+		}
+		$r         = hexdec( substr( $norm, 0, 2 ) );
+		$g         = hexdec( substr( $norm, 2, 2 ) );
+		$b         = hexdec( substr( $norm, 4, 2 ) );
+		$alpha_num = max( 0.0, min( 1.0, (float) $alpha ) );
+		$alpha_str = rtrim( rtrim( number_format( $alpha_num, 2, '.', '' ), '0' ), '.' );
+		if ( '' === $alpha_str ) {
+			$alpha_str = '0';
+		}
+		return sprintf( 'rgba(%d, %d, %d, %s)', $r, $g, $b, $alpha_str );
+	}
+
+	/**
+	 * Compute WCAG 2.1 relative luminance (0.0 to 1.0) for a HEX color.
+	 *
+	 * @param string $hex HEX color string.
+	 * @return float
+	 */
+	public static function get_relative_luminance( $hex ) {
+		$norm = ltrim( self::normalize_hex_color( $hex ), '#' );
+		if ( 6 !== strlen( $norm ) ) {
+			return 0.16;
+		}
+		$channels = array(
+			hexdec( substr( $norm, 0, 2 ) ) / 255,
+			hexdec( substr( $norm, 2, 2 ) ) / 255,
+			hexdec( substr( $norm, 4, 2 ) ) / 255,
+		);
+		$linear   = array();
+		foreach ( $channels as $v ) {
+			$linear[] = ( $v <= 0.03928 ) ? ( $v / 12.92 ) : pow( ( $v + 0.055 ) / 1.055, 2.4 );
+		}
+		return ( 0.2126 * $linear[0] ) + ( 0.7152 * $linear[1] ) + ( 0.0722 * $linear[2] );
+	}
+
+	/**
+	 * Darken a brand HEX color until its WCAG relative luminance is <= $max_luminance (default 0.28).
+	 *
+	 * Guarantees razor-sharp readability on light surfaces (e.g. Material You).
+	 *
+	 * @param string $hex           Input brand HEX color.
+	 * @param float  $max_luminance Maximum allowed relative luminance.
+	 * @return string Darkened HEX color.
+	 */
+	public static function get_darkened_brand_hex( $hex, $max_luminance = 0.28 ) {
+		$current = self::normalize_hex_color( $hex );
+		if ( '' === $current ) {
+			$current = '#0066FF';
+		}
+		if ( self::get_relative_luminance( $current ) <= $max_luminance ) {
+			return $current;
+		}
+		$hsl = self::hex_to_hsl( $current );
+		$l   = (float) $hsl['l'];
+		$sat = ( (float) $hsl['s'] < 0.05 ) ? (float) $hsl['s'] : max( 0.25, (float) $hsl['s'] );
+		for ( $step = 0; $step < 40; $step++ ) {
+			$l      *= 0.90;
+			$current = self::hsl_to_hex( $hsl['h'], $sat, $l );
+			if ( self::get_relative_luminance( $current ) <= $max_luminance || $l <= 0.08 ) {
+				break;
+			}
+		}
+		return $current;
+	}
+
+	/**
+	 * Build sharp high-contrast preset configurations for all 5 design systems.
+	 *
+	 * @param array<int, array{color: string, type: string, label: string}>|null $site_palette Optional precomputed site palette.
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function get_presets_config( $site_palette = null ) {
+		if ( ! is_array( $site_palette ) ) {
+			$site_palette = self::get_site_palette();
+		}
+		$primary_hex = '#0066FF';
+		foreach ( $site_palette as $swatch ) {
+			if ( ! empty( $swatch['color'] ) && ( empty( $swatch['type'] ) || 'theme' === $swatch['type'] ) ) {
+				$norm = self::normalize_hex_color( $swatch['color'] );
+				if ( '' !== $norm ) {
+					$primary_hex = $norm;
+					break;
+				}
+			}
+		}
+
+		$primary_lum      = self::get_relative_luminance( $primary_hex );
+		$auto_brand_text  = ( $primary_lum > 0.36 ) ? '#0f172a' : '#ffffff';
+		$material_dark_fg = self::get_darkened_brand_hex( $primary_hex, 0.28 );
+
+		return array(
+			'auto_brand'   => array(
+				'active_pill_bg'      => self::hex_to_rgba_string( $primary_hex, 1.0 ),
+				'active_text_color'   => $auto_brand_text,
+				'inactive_icon_color' => 'rgba(255, 255, 255, 0.88)',
+				'glass_bg_color'      => 'rgba(16, 18, 26, 0.88)',
+				'glass_border_color'  => 'rgba(255, 255, 255, 0.14)',
+				'blur_px'             => 20,
+				'radius_pct'          => 100,
+				'pill_radius_pct'     => 100,
+			),
+			'liquid_glass' => array(
+				'active_pill_bg'      => 'rgba(255, 255, 255, 0.24)',
+				'active_text_color'   => 'rgba(255, 255, 255, 1)',
+				'inactive_icon_color' => 'rgba(255, 255, 255, 0.90)',
+				'glass_bg_color'      => 'rgba(26, 28, 36, 0.42)',
+				'glass_border_color'  => 'rgba(255, 255, 255, 0.28)',
+				'blur_px'             => 22,
+				'radius_pct'          => 100,
+				'pill_radius_pct'     => 100,
+			),
+			'material_you' => array(
+				'active_pill_bg'      => self::hex_to_rgba_string( $primary_hex, 0.16 ),
+				'active_text_color'   => self::hex_to_rgba_string( $material_dark_fg, 1.0 ),
+				'inactive_icon_color' => 'rgba(30, 41, 59, 0.88)',
+				'glass_bg_color'      => 'rgba(248, 250, 252, 0.96)',
+				'glass_border_color'  => 'rgba(15, 23, 42, 0.10)',
+				'blur_px'             => 8,
+				'radius_pct'          => 100,
+				'pill_radius_pct'     => 100,
+			),
+			'minimal_mono' => array(
+				'active_pill_bg'      => 'rgba(255, 255, 255, 1)',
+				'active_text_color'   => 'rgba(11, 11, 15, 1)',
+				'inactive_icon_color' => 'rgba(255, 255, 255, 0.85)',
+				'glass_bg_color'      => 'rgba(11, 11, 15, 0.94)',
+				'glass_border_color'  => 'rgba(255, 255, 255, 0.16)',
+				'blur_px'             => 14,
+				'radius_pct'          => 100,
+				'pill_radius_pct'     => 100,
+			),
+			'frosted_dark' => array(
+				'active_pill_bg'      => 'rgba(0, 102, 255, 1)',
+				'active_text_color'   => 'rgba(255, 255, 255, 1)',
+				'inactive_icon_color' => 'rgba(255, 255, 255, 0.86)',
+				'glass_bg_color'      => 'rgba(15, 18, 26, 0.86)',
+				'glass_border_color'  => 'rgba(255, 255, 255, 0.14)',
+				'blur_px'             => 20,
+				'radius_pct'          => 100,
+				'pill_radius_pct'     => 100,
+			),
+		);
+	}
+
+	/**
 	 * Reliable check for whether Elementor is active.
 	 *
 	 * @return bool
@@ -740,6 +895,7 @@ class NTV_Settings {
 
 		// Localize script data with Lucide catalog and current settings.
 		$icons_catalog = class_exists( 'NTV_Icons' ) ? NTV_Icons::get_all_icons() : array();
+		$site_palette  = self::get_site_palette();
 
 		wp_localize_script(
 			'ntv-admin-js',
@@ -750,7 +906,8 @@ class NTV_Settings {
 				'isRTL'           => is_rtl(),
 				'icons'           => $icons_catalog,
 				'iconSvgs'        => $icons_catalog,
-				'sitePalette'     => self::get_site_palette(),
+				'sitePalette'     => $site_palette,
+				'presets'         => self::get_presets_config( $site_palette ),
 				'currentSettings' => NTV_Core::get_settings(),
 				'i18n'            => array(
 					'purgeSuccess'    => __( 'کش PWA با موفقیت پاک‌سازی و بروزرسانی شد!', 'nativly' ),
@@ -940,11 +1097,11 @@ class NTV_Settings {
 		$clean['active_preset'] = $clean['preset_style'];
 		$clean['style_preset']  = $clean['preset_style'];
 
-		$clean['active_pill_bg']      = self::sanitize_rgba_or_hex( $input['active_pill_bg'] ?? '', '#0066FF' );
-		$clean['active_text_color']   = self::sanitize_rgba_or_hex( $input['active_text_color'] ?? '', '#FFFFFF' );
-		$clean['inactive_icon_color'] = self::sanitize_rgba_or_hex( $input['inactive_icon_color'] ?? '', 'rgba(255, 255, 255, 0.72)' );
-		$clean['glass_bg_color']      = self::sanitize_rgba_or_hex( $input['glass_bg_color'] ?? '', 'rgba(18, 20, 28, 0.86)' );
-		$clean['glass_border_color']  = self::sanitize_rgba_or_hex( $input['glass_border_color'] ?? '', 'rgba(255, 255, 255, 0.12)' );
+		$clean['active_pill_bg']      = self::sanitize_rgba_or_hex( $input['active_pill_bg'] ?? '', 'rgba(0, 102, 255, 1)' );
+		$clean['active_text_color']   = self::sanitize_rgba_or_hex( $input['active_text_color'] ?? '', 'rgba(255, 255, 255, 1)' );
+		$clean['inactive_icon_color'] = self::sanitize_rgba_or_hex( $input['inactive_icon_color'] ?? '', 'rgba(255, 255, 255, 0.86)' );
+		$clean['glass_bg_color']      = self::sanitize_rgba_or_hex( $input['glass_bg_color'] ?? '', 'rgba(15, 18, 26, 0.86)' );
+		$clean['glass_border_color']  = self::sanitize_rgba_or_hex( $input['glass_border_color'] ?? '', 'rgba(255, 255, 255, 0.14)' );
 		$clean['glass_opacity']       = isset( $input['glass_opacity'] ) ? floatval( $input['glass_opacity'] ) : 0.86;
 
 		// Dual Unit (% | px) Sliders.
@@ -1163,7 +1320,7 @@ class NTV_Settings {
 					</div>
 					<div>
 						<h1 class="ntv-admin-title">Nativly</h1>
-						<p class="ntv-admin-tagline"><?php esc_html_e( 'تبدیل وردپرس به اپلیکیشن بومی با نوبار گسترش‌پذیر شیشه‌ای و PWA', 'nativly' ); ?> <span class="ntv-version-tag">v<?php echo esc_html( defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.0' ); ?></span></p>
+						<p class="ntv-admin-tagline"><?php esc_html_e( 'تبدیل وردپرس به اپلیکیشن بومی با نوبار گسترش‌پذیر شیشه‌ای و PWA', 'nativly' ); ?> <span class="ntv-version-tag">v<?php echo esc_html( defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.1' ); ?></span></p>
 					</div>
 				</div>
 				<div class="ntv-header-actions">
@@ -1321,50 +1478,50 @@ class NTV_Settings {
 								<p class="ntv-card-subtitle"><?php esc_html_e( 'با یک کلیک یکی از ۵ زبان طراحی استاندارد را اعمال کنید؛ سپس می‌توانید هر رنگ یا اسلایدری را به دلخواه ویرایش نمایید:', 'nativly' ); ?></p>
 								<div class="ntv-presets-grid">
 									<button type="button" class="ntv-preset-card <?php echo 'auto_brand' === $current_preset_style ? 'is-selected' : ''; ?>" data-preset="auto_brand">
-										<span class="ntv-preset-mini-bar" style="background: rgba(18, 22, 33, 0.9); border-color: <?php echo esc_attr( $brand_primary_hex ); ?>40;">
+										<span class="ntv-preset-mini-bar" style="background: rgba(16, 18, 26, 0.88); border-color: rgba(255,255,255,0.14);">
 											<span class="ntv-preset-mini-pill" style="background: <?php echo esc_attr( $brand_primary_hex ); ?>;"></span>
-											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.65);"></span>
-											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.65);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.88);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.88);"></span>
 										</span>
 										<strong><?php esc_html_e( 'تم هوشمند برند شما ✨', 'nativly' ); ?></strong>
 										<small><?php esc_html_e( 'هماهنگ خودکار با رنگ اصلی سایت شما', 'nativly' ); ?></small>
 									</button>
 
 									<button type="button" class="ntv-preset-card <?php echo 'liquid_glass' === $current_preset_style ? 'is-selected' : ''; ?>" data-preset="liquid_glass">
-										<span class="ntv-preset-mini-bar ntv-mini-liquid" style="background: linear-gradient(180deg, rgba(255,255,255,0.62), rgba(226,232,240,0.45)); border-color: rgba(148,163,184,0.45); box-shadow: inset 0 1px 0 rgba(255,255,255,0.9);">
-											<span class="ntv-preset-mini-pill" style="background: rgba(255,255,255,0.92); box-shadow: 0 1px 3px rgba(15,23,42,0.12);"></span>
-											<span class="ntv-preset-mini-dot" style="background: rgba(15,23,42,0.55);"></span>
-											<span class="ntv-preset-mini-dot" style="background: rgba(15,23,42,0.55);"></span>
+										<span class="ntv-preset-mini-bar ntv-mini-liquid" style="background: linear-gradient(135deg, rgba(46,52,70,0.72) 0%, rgba(26,28,36,0.58) 100%); border-color: rgba(255,255,255,0.34); box-shadow: inset 0 1.5px 1px rgba(255,255,255,0.55), 0 4px 12px rgba(15,23,42,0.22);">
+											<span class="ntv-preset-mini-pill" style="background: rgba(255,255,255,0.28); border: 1px solid rgba(255,255,255,0.35); box-shadow: inset 0 1px 0.5px rgba(255,255,255,0.55);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.92);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.92);"></span>
 										</span>
 										<strong>Apple Liquid Glass</strong>
 										<small><?php esc_html_e( 'شیشه براق و فوق‌شفاف به سبک iOS 26', 'nativly' ); ?></small>
 									</button>
 
 									<button type="button" class="ntv-preset-card <?php echo 'material_you' === $current_preset_style ? 'is-selected' : ''; ?>" data-preset="material_you">
-										<span class="ntv-preset-mini-bar" style="background: #F8FAFC; border-color: rgba(15,23,42,0.12);">
-											<span class="ntv-preset-mini-pill" style="background: <?php echo esc_attr( $brand_primary_hex ); ?>2E; border: 1px solid <?php echo esc_attr( $brand_primary_hex ); ?>55;"></span>
-											<span class="ntv-preset-mini-dot" style="background: rgba(51,65,85,0.55);"></span>
-											<span class="ntv-preset-mini-dot" style="background: rgba(51,65,85,0.55);"></span>
+										<span class="ntv-preset-mini-bar" style="background: rgba(248,250,252,0.96); border-color: rgba(15,23,42,0.12);">
+											<span class="ntv-preset-mini-pill" style="background: <?php echo esc_attr( $brand_primary_hex ); ?>29; border: 1px solid <?php echo esc_attr( $brand_primary_hex ); ?>55;"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(30,41,59,0.88);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(30,41,59,0.88);"></span>
 										</span>
 										<strong>Material You (M3)</strong>
 										<small><?php esc_html_e( 'سطح مات روشن + کپسول تونال برند گوگل', 'nativly' ); ?></small>
 									</button>
 
 									<button type="button" class="ntv-preset-card <?php echo 'minimal_mono' === $current_preset_style ? 'is-selected' : ''; ?>" data-preset="minimal_mono">
-										<span class="ntv-preset-mini-bar" style="background: #0C0C0E; border-color: rgba(255,255,255,0.18);">
+										<span class="ntv-preset-mini-bar" style="background: rgba(11,11,15,0.94); border-color: rgba(255,255,255,0.16);">
 											<span class="ntv-preset-mini-pill" style="background: #FFFFFF;"></span>
-											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.55);"></span>
-											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.55);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.85);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.85);"></span>
 										</span>
 										<strong>Minimal Monochrome</strong>
 										<small><?php esc_html_e( 'سیاه و سفید خالص با کنتراست بالا (Swiss)', 'nativly' ); ?></small>
 									</button>
 
 									<button type="button" class="ntv-preset-card <?php echo 'frosted_dark' === $current_preset_style ? 'is-selected' : ''; ?>" data-preset="frosted_dark">
-										<span class="ntv-preset-mini-bar" style="background: rgba(18, 20, 28, 0.9); border-color: rgba(255,255,255,0.14);">
+										<span class="ntv-preset-mini-bar" style="background: rgba(15, 18, 26, 0.86); border-color: rgba(255,255,255,0.14);">
 											<span class="ntv-preset-mini-pill" style="background: #0066FF;"></span>
-											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.68);"></span>
-											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.68);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.86);"></span>
+											<span class="ntv-preset-mini-dot" style="background: rgba(255,255,255,0.86);"></span>
 										</span>
 										<strong><?php esc_html_e( 'Frosted Dark (کلاسیک تیره)', 'nativly' ); ?></strong>
 										<small><?php esc_html_e( 'شیشه مات تیره خوانا با کپسول درخشان', 'nativly' ); ?></small>
@@ -2035,12 +2192,12 @@ class NTV_Settings {
 					</div>
 
 					<!-- Prominent Sticky Bottom Save Bar (Inside Settings Form) -->
-					<div class="ntv-form-footer-sticky">
+					<div class="ntv-form-footer-sticky ntv-save-bar">
 						<div class="ntv-footer-sticky-info">
 							<span class="dashicons dashicons-saved"></span>
 							<span class="ntv-save-status-hint"><?php esc_html_e( 'تغییرات شما پس از ذخیره، فوراً در پیش‌نمایش زنده و سایت اعمال خواهند شد.', 'nativly' ); ?></span>
 						</div>
-						<button type="submit" class="button button-primary ntv-btn-primary button-hero ntv-save-submit-btn">
+						<button type="submit" id="ntv-save-settings-btn" class="button button-primary ntv-btn-primary button-hero ntv-save-submit-btn ntv-save-btn">
 							<span class="dashicons dashicons-saved"></span>
 							<?php esc_html_e( 'ذخیره تغییرات', 'nativly' ); ?>
 						</button>
@@ -2089,6 +2246,14 @@ class NTV_Settings {
 								</div>
 
 								<!-- Live Expanding Navbar Inside Phone Mockup -->
+								<svg id="ntv-liquid-svg-defs" style="position:absolute;width:0;height:0;pointer-events:none;" aria-hidden="true">
+									<defs>
+										<filter id="ntv-liquid-refract">
+											<feTurbulence type="fractalNoise" baseFrequency="0.012" numOctaves="2" seed="2" result="noise"/>
+											<feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G"/>
+										</filter>
+									</defs>
+								</svg>
 								<div id="ntv-preview-nav-root" class="ntv-mockup-nav-container ntv-glass-nav-container">
 									<nav class="ntv-glass-nav" role="navigation">
 										<div class="ntv-nav-list" id="ntv-preview-nav-list">

@@ -81,7 +81,7 @@ class NTV_Updater {
 	 * Constructor.
 	 */
 	private function __construct() {
-		$this->current_version = defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.0';
+		$this->current_version = defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.1';
 		$this->plugin_basename = defined( 'NTV_BASENAME' ) ? NTV_BASENAME : 'nativly/nativly.php';
 
 		$this->init_hooks();
