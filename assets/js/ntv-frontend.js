@@ -366,8 +366,79 @@
       });
     });
 
+    // Initialize Language Switcher (2-lang instant tap & 3+-lang glass dropdown)
+    initLanguageSwitcher();
+
     // Initialize WooCommerce cart count syncing if present
     initWooCommerceSync();
+  }
+
+  /**
+   * Smart Language Switcher Controller
+   * - 2 languages: instant 1-tap navigation with top loader progress bar
+   * - 3+ languages: toggles sleek glass language dropdown popover
+   */
+  function initLanguageSwitcher() {
+    const triggers = document.querySelectorAll('.ntv-lang-dropdown-trigger');
+    const dropdowns = document.querySelectorAll('.ntv-lang-dropdown');
+
+    function closeAllLangDropdowns() {
+      dropdowns.forEach(function (dd) {
+        dd.classList.remove('is-open');
+        dd.setAttribute('aria-hidden', 'true');
+      });
+      triggers.forEach(function (btn) {
+        btn.setAttribute('aria-expanded', 'false');
+        btn.classList.remove('is-open');
+      });
+    }
+
+    triggers.forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        const targetId = btn.getAttribute('aria-controls');
+        const dd = targetId ? document.getElementById(targetId) : null;
+        if (!dd) return;
+
+        const wasOpen = dd.classList.contains('is-open');
+        closeAllLangDropdowns();
+        if (!wasOpen) {
+          dd.classList.add('is-open');
+          dd.setAttribute('aria-hidden', 'false');
+          btn.setAttribute('aria-expanded', 'true');
+          btn.classList.add('is-open');
+        }
+      });
+    });
+
+    if (triggers.length) {
+      document.addEventListener('click', function (e) {
+        let inside = false;
+        triggers.forEach(function (btn) {
+          if (btn.contains(e.target)) inside = true;
+        });
+        dropdowns.forEach(function (dd) {
+          if (dd.contains(e.target)) inside = true;
+        });
+        if (!inside) {
+          closeAllLangDropdowns();
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' || e.key === 'Esc') {
+          closeAllLangDropdowns();
+        }
+      });
+    }
+
+    // Show top loader bar on instant language switch links
+    document.querySelectorAll('.ntv-lang-instant-switch, .ntv-lang-dropdown-item:not(.is-current), .ntv-lang-more-pill:not(.is-current)').forEach(function (link) {
+      link.addEventListener('click', function () {
+        startTopLoader();
+      });
+    });
   }
 
   /**

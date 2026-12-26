@@ -96,6 +96,8 @@
 
   $(document).ready(function () {
     initTabs();
+    initAdminLangToggle();
+    initMultilingualControls();
     initColorPickers();
     initSliders();
     initTypographyControl();
@@ -115,6 +117,219 @@
     // Initial Live Preview Build
     updateLivePreview();
   });
+
+  /**
+   * Bilingual Admin Panel UI Language Toggle (FA | EN) saved in user meta `ntv_admin_ui_lang`
+   */
+  function initAdminLangToggle() {
+    $(document).on('click', '.ntv-admin-lang-btn', function (e) {
+      e.preventDefault();
+      const btn = $(this);
+      const targetLang = btn.data('admin-lang');
+      if (!targetLang || btn.hasClass('is-active')) {
+        return;
+      }
+
+      btn.prop('disabled', true);
+      $.post(data.ajaxUrl, {
+        action: 'ntv_set_admin_lang',
+        nonce: data.nonce,
+        lang: targetLang
+      }).always(function () {
+        window.location.reload();
+      });
+    });
+  }
+
+  /**
+   * Helper: Retrieve the currently visible Menu Items repeater container (single or active language tab)
+   */
+  function getActiveMenuItemsList() {
+    const activeLangList = $('.ntv-lang-repeater-pane.is-active .ntv-lang-items-list');
+    if (activeLangList.length) {
+      return activeLangList.first();
+    }
+    return $('#ntv-menu-items-list');
+  }
+
+  /**
+   * Helper: Build HTML for a single menu item row with dynamic field prefix
+   */
+  function buildMenuItemRowHtml(index, item, fieldPrefix) {
+    const prefix = fieldPrefix || 'ntv_settings[menu_items]';
+    const nameBase = `${prefix}[${index}]`;
+    const iconKey = (item && item.icon) ? item.icon : 'compass';
+    const iconType = (item && item.icon_type === 'custom') ? 'custom' : 'lucide';
+    const customSvg = (item && item.custom_svg) ? item.custom_svg : '';
+    const title = (item && item.title) ? item.title : '';
+    const url = (item && item.url) ? item.url : '';
+    const badgeType = (item && item.badge_type) ? item.badge_type : 'none';
+    const badgeText = (item && item.badge_text) ? item.badge_text : '';
+    const visibility = (item && item.visibility) ? item.visibility : 'all';
+    const itemId = (item && item.id) ? item.id : `item_${Date.now()}_${index}`;
+    const iconSvg = renderItemIcon(iconType, iconKey, customSvg);
+    const escAttr = function (v) {
+      return String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    };
+
+    return `
+      <div class="ntv-menu-item-row" data-index="${index}">
+        <div class="ntv-row-drag-handle" title="جابجایی آیتم"><span class="dashicons dashicons-menu"></span></div>
+        <div class="ntv-row-preview-icon">
+          <button type="button" class="ntv-row-icon-trigger" title="${data.i18n && data.i18n.selectIcon ? data.i18n.selectIcon : 'انتخاب آیکون'}">
+            <span class="ntv-row-current-icon">${iconSvg}</span>
+          </button>
+          <input type="hidden" name="${nameBase}[icon]" class="ntv-item-icon-input" value="${escAttr(iconKey)}">
+          <input type="hidden" name="${nameBase}[icon_type]" class="ntv-item-icon-type-input" value="${escAttr(iconType)}">
+          <input type="hidden" name="${nameBase}[custom_svg]" class="ntv-item-custom-svg-input" value="${escAttr(customSvg)}">
+          <input type="hidden" name="${nameBase}[id]" value="${escAttr(itemId)}">
+        </div>
+        <div class="ntv-row-fields">
+          <div class="ntv-row-main-inputs">
+            <input type="text" name="${nameBase}[title]" class="ntv-item-title-input regular-text" value="${escAttr(title)}" placeholder="عنوان آیتم (مثلاً: فروشگاه)" required>
+            <input type="url" name="${nameBase}[url]" class="ntv-item-url-input regular-text" value="${escAttr(url)}" placeholder="لینک مقصد (مثلاً: /shop)" required>
+          </div>
+          <div class="ntv-row-options-toggle">
+            <button type="button" class="ntv-toggle-options-btn"><span class="dashicons dashicons-arrow-down-alt2"></span> گزینه‌های پیشرفته (نشان، آیکون سفارشی و دسترسی)</button>
+          </div>
+          <div class="ntv-row-extra-options" style="display:none;">
+            <div class="ntv-grid-2">
+              <div class="ntv-field-group">
+                <label>نوع نشان (Badge):</label>
+                <select name="${nameBase}[badge_type]" class="ntv-item-badge-type-select">
+                  <option value="none" ${badgeType === 'none' ? 'selected' : ''}>بدون نشان</option>
+                  <option value="wc_cart_count" ${badgeType === 'wc_cart_count' ? 'selected' : ''}>تعداد سبد خرید ووکامرس (همگام زنده)</option>
+                  <option value="custom" ${badgeType === 'custom' ? 'selected' : ''}>متن یا عدد سفارشی</option>
+                </select>
+              </div>
+              <div class="ntv-field-group ntv-custom-badge-text-wrap" style="${badgeType === 'custom' ? '' : 'display:none;'}">
+                <label>متن نشان:</label>
+                <input type="text" name="${nameBase}[badge_text]" class="ntv-item-badge-text-input" value="${escAttr(badgeText)}" placeholder="مثال: جدید یا 5">
+              </div>
+            </div>
+            <div class="ntv-field-group ntv-mt-2">
+              <label>کد SVG سفارشی یا آدرس آیکون تصویر:</label>
+              <div style="display:flex; gap:8px; align-items:flex-start;">
+                <textarea name="${nameBase}[custom_svg]" class="large-text ntv-item-custom-svg-textarea" rows="2" placeholder="<svg viewBox='0 0 24 24'>...</svg> یا https://.../icon.png">${escAttr(customSvg)}</textarea>
+                <button type="button" class="button button-secondary ntv-upload-custom-icon-btn" title="آپلود / انتخاب آیکون از رسانه" style="white-space:nowrap; height:42px; display:inline-flex; align-items:center; gap:6px;">
+                  <span class="dashicons dashicons-admin-media"></span>
+                  انتخاب رسانه
+                </button>
+              </div>
+            </div>
+            <div class="ntv-field-group ntv-mt-2">
+              <label>سطح دسترسی نمایش:</label>
+              <select name="${nameBase}[visibility]" class="ntv-item-visibility-select">
+                <option value="all" ${visibility === 'all' ? 'selected' : ''}>نمایش برای همه کاربران</option>
+                <option value="logged_in" ${visibility === 'logged_in' ? 'selected' : ''}>فقط کاربران وارد شده</option>
+                <option value="guests" ${visibility === 'guests' ? 'selected' : ''}>فقط کاربران مهمان</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="ntv-row-actions">
+          <button type="button" class="ntv-delete-item-btn" title="حذف آیتم"><span class="dashicons dashicons-trash"></span></button>
+        </div>
+      </div>
+    `;
+  }
+
+  /**
+   * Multilingual Engine Controls: Per-Language Tabs, Auto-Sync AJAX, and Switcher Options
+   */
+  function initMultilingualControls() {
+    // Switch between per-language menu item tabs
+    $(document).on('click', '.ntv-lang-tab-btn', function () {
+      const lang = $(this).data('lang');
+      $('.ntv-lang-tab-btn').removeClass('is-active');
+      $(this).addClass('is-active');
+      $('.ntv-lang-repeater-pane').removeClass('is-active').hide();
+      $(`.ntv-lang-repeater-pane[data-lang="${lang}"]`).addClass('is-active').show();
+      updateLivePreview();
+    });
+
+    // Auto-Sync from Primary Language AJAX button
+    $(document).on('click', '.ntv-sync-lang-items-btn', function () {
+      const btn = $(this);
+      const targetLang = btn.data('target-lang');
+      const targetPane = btn.closest('.ntv-lang-repeater-pane');
+      const targetList = targetPane.find('.ntv-lang-items-list');
+      const fieldPrefix = targetList.data('field-prefix') || `ntv_settings[nav_items_by_lang][${targetLang}]`;
+
+      // Collect primary language items directly from DOM so unsaved edits are included
+      const primaryList = $('#ntv-menu-items-list');
+      const sourceItems = [];
+      primaryList.find('.ntv-menu-item-row').each(function () {
+        const row = $(this);
+        sourceItems.push({
+          title: row.find('.ntv-item-title-input').val() || '',
+          url: row.find('.ntv-item-url-input').val() || '',
+          icon: row.find('.ntv-item-icon-input').val() || 'home',
+          icon_type: row.find('.ntv-item-icon-type-input').val() || 'lucide',
+          custom_svg: row.find('.ntv-item-custom-svg-input').val() || row.find('.ntv-item-custom-svg-textarea').val() || '',
+          badge_type: row.find('.ntv-item-badge-type-select').val() || 'none',
+          badge_text: row.find('.ntv-item-badge-text-input').val() || '',
+          visibility: row.find('.ntv-item-visibility-select').val() || 'all'
+        });
+      });
+
+      const origHtml = btn.html();
+      btn.prop('disabled', true).text((data.i18n && data.i18n.syncingLang) ? data.i18n.syncingLang : 'در حال همگام‌سازی...');
+
+      $.post(data.ajaxUrl, {
+        action: 'ntv_sync_lang_items',
+        nonce: data.nonce,
+        target_lang: targetLang,
+        source_items: sourceItems
+      }).done(function (res) {
+        if (res && res.success && res.data && Array.isArray(res.data.items)) {
+          let html = '';
+          res.data.items.forEach(function (it, idx) {
+            html += buildMenuItemRowHtml(idx, it, fieldPrefix);
+          });
+          targetList.html(html);
+          reindexRepeater(targetList);
+          updateLivePreview();
+          showAjaxNotice((data.i18n && data.i18n.syncSuccess) ? data.i18n.syncSuccess : 'همگام‌سازی با موفقیت انجام شد!', 'updated');
+        } else {
+          showAjaxNotice((res && res.data && res.data.message) ? res.data.message : 'خطا در همگام‌سازی.', 'error');
+        }
+      }).fail(function () {
+        showAjaxNotice((data.i18n && data.i18n.syncError) ? data.i18n.syncError : 'خطا در ارتباط با سرور.', 'error');
+      }).always(function () {
+        btn.prop('disabled', false).html(origHtml);
+      });
+    });
+
+    // Toggle Language Switcher options & Manual Multilingual box
+    $('#ntv-lang-switcher-enable').on('change', function () {
+      $('#ntv-lang-switcher-options').slideToggle(180, $(this).is(':checked'));
+    });
+
+    $('#ntv-manual-multilingual-enable').on('change', function () {
+      if ($(this).is(':checked')) {
+        $('#ntv-manual-multilingual-box').slideDown(180);
+      } else {
+        $('#ntv-manual-multilingual-box').slideUp(180);
+      }
+    });
+
+    $('#ntv-lang-switcher-placement').on('change', function () {
+      if ($(this).val() === 'floating') {
+        $('#ntv-lang-floating-pos-wrap').slideDown(150);
+      } else {
+        $('#ntv-lang-floating-pos-wrap').slideUp(150);
+      }
+    });
+
+    $('#ntv-lang-switcher-style').on('change', function () {
+      if ($(this).val() === 'globe') {
+        $('#ntv-lang-globe-icon-wrap').slideDown(150);
+      } else {
+        $('#ntv-lang-globe-icon-wrap').slideUp(150);
+      }
+    });
+  }
 
   /**
    * Header & Sticky Save Button Form Submission Binding
@@ -559,9 +774,9 @@
           pill_bg: 'rgba(255, 255, 255, 0.24)',
           text_color: 'rgba(255, 255, 255, 1)',
           inactive_color: 'rgba(255, 255, 255, 0.90)',
-          glass_bg: 'rgba(26, 28, 36, 0.42)',
+          glass_bg: 'rgba(26, 28, 36, 0.28)',
           glass_border: 'rgba(255, 255, 255, 0.28)',
-          blurPx: 22,
+          blurPx: 20,
           radiusPct: 100,
           pillRadiusPct: 100
         },
@@ -680,27 +895,27 @@
    * Sortable Drag & Drop Main Menu Repeater
    */
   function initSortableRepeater() {
-    const list = $('#ntv-menu-items-list');
+    const lists = $('.ntv-lang-items-list');
 
     if ($.fn.sortable) {
-      list.sortable({
+      lists.sortable({
         handle: '.ntv-row-drag-handle',
         axis: 'y',
         opacity: 0.7,
         update: function () {
-          reindexRepeater();
+          reindexRepeater($(this));
           updateLivePreview();
         }
       });
     }
 
     // Toggle extra options
-    list.on('click', '.ntv-toggle-options-btn', function () {
+    lists.on('click', '.ntv-toggle-options-btn', function () {
       $(this).closest('.ntv-menu-item-row').find('.ntv-row-extra-options').slideToggle(200);
     });
 
     // Badge Type Toggle (show/hide custom badge text field)
-    list.on('change', '.ntv-item-badge-type-select', function () {
+    lists.on('change', '.ntv-item-badge-type-select', function () {
       const row = $(this).closest('.ntv-menu-item-row');
       const badgeWrap = row.find('.ntv-custom-badge-text-wrap');
       if ($(this).val() === 'custom') {
@@ -712,106 +927,54 @@
     });
 
     // Delete item
-    list.on('click', '.ntv-delete-item-btn', function () {
-      if (list.children('.ntv-menu-item-row').length <= 1) {
+    lists.on('click', '.ntv-delete-item-btn', function () {
+      const targetList = $(this).closest('.ntv-lang-items-list');
+      if (targetList.children('.ntv-menu-item-row').length <= 1) {
         alert('حداقل وجود یک آیتم در نوبار الزامی است.');
         return;
       }
       $(this).closest('.ntv-menu-item-row').remove();
-      reindexRepeater();
+      reindexRepeater(targetList);
       updateLivePreview();
     });
 
     // Live update on input change
-    list.on('input change', '.ntv-item-title-input, .ntv-item-url-input, .ntv-item-custom-svg-textarea, .ntv-item-badge-type-select, .ntv-item-badge-text-input', function () {
+    lists.on('input change', '.ntv-item-title-input, .ntv-item-url-input, .ntv-item-custom-svg-textarea, .ntv-item-badge-type-select, .ntv-item-badge-text-input', function () {
       updateLivePreview();
     });
 
-    // Add new item
+    // Add new item to currently active language list
     $('#ntv-add-menu-item-btn').on('click', function () {
-      const newIndex = list.children('.ntv-menu-item-row').length;
-      const defaultIcon = 'compass';
-      const defaultIconSvg = getIconSvg(defaultIcon);
+      const activeList = getActiveMenuItemsList();
+      const newIndex = activeList.children('.ntv-menu-item-row').length;
+      const fieldPrefix = activeList.data('field-prefix') || 'ntv_settings[menu_items]';
+      const rowHtml = buildMenuItemRowHtml(newIndex, { icon: 'compass' }, fieldPrefix);
 
-      const rowHtml = `
-        <div class="ntv-menu-item-row" data-index="${newIndex}">
-          <div class="ntv-row-drag-handle" title="جابجایی آیتم"><span class="dashicons dashicons-menu"></span></div>
-          <div class="ntv-row-preview-icon">
-            <button type="button" class="ntv-row-icon-trigger" title="${data.i18n && data.i18n.selectIcon ? data.i18n.selectIcon : 'انتخاب آیکون'}">
-              <span class="ntv-row-current-icon">${defaultIconSvg}</span>
-            </button>
-            <input type="hidden" name="ntv_settings[menu_items][${newIndex}][icon]" class="ntv-item-icon-input" value="${defaultIcon}">
-            <input type="hidden" name="ntv_settings[menu_items][${newIndex}][icon_type]" class="ntv-item-icon-type-input" value="lucide">
-            <input type="hidden" name="ntv_settings[menu_items][${newIndex}][custom_svg]" class="ntv-item-custom-svg-input" value="">
-            <input type="hidden" name="ntv_settings[menu_items][${newIndex}][id]" value="item_${Date.now()}">
-          </div>
-          <div class="ntv-row-fields">
-            <div class="ntv-row-main-inputs">
-              <input type="text" name="ntv_settings[menu_items][${newIndex}][title]" class="ntv-item-title-input regular-text" value="" placeholder="عنوان آیتم (مثلاً: فروشگاه)" required>
-              <input type="url" name="ntv_settings[menu_items][${newIndex}][url]" class="ntv-item-url-input regular-text" value="" placeholder="لینک مقصد (مثلاً: /shop)" required>
-            </div>
-            <div class="ntv-row-options-toggle">
-              <button type="button" class="ntv-toggle-options-btn"><span class="dashicons dashicons-arrow-down-alt2"></span> گزینه‌های پیشرفته (نشان، آیکون سفارشی و دسترسی)</button>
-            </div>
-            <div class="ntv-row-extra-options" style="display:none;">
-              <div class="ntv-grid-2">
-                <div class="ntv-field-group">
-                  <label>نوع نشان (Badge):</label>
-                  <select name="ntv_settings[menu_items][${newIndex}][badge_type]" class="ntv-item-badge-type-select">
-                    <option value="none">بدون نشان</option>
-                    <option value="wc_cart_count">تعداد سبد خرید ووکامرس (همگام زنده)</option>
-                    <option value="custom">متن یا عدد سفارشی</option>
-                  </select>
-                </div>
-                <div class="ntv-field-group ntv-custom-badge-text-wrap" style="display:none;">
-                  <label>متن نشان:</label>
-                  <input type="text" name="ntv_settings[menu_items][${newIndex}][badge_text]" class="ntv-item-badge-text-input" value="" placeholder="مثال: جدید یا 5">
-                </div>
-              </div>
-              <div class="ntv-field-group ntv-mt-2">
-                <label>کد SVG سفارشی یا آدرس آیکون تصویر:</label>
-                <div style="display:flex; gap:8px; align-items:flex-start;">
-                  <textarea name="ntv_settings[menu_items][${newIndex}][custom_svg]" class="large-text ntv-item-custom-svg-textarea" rows="2" placeholder="<svg viewBox='0 0 24 24'>...</svg> یا https://.../icon.png"></textarea>
-                  <button type="button" class="button button-secondary ntv-upload-custom-icon-btn" title="آپلود / انتخاب آیکون از رسانه" style="white-space:nowrap; height:42px; display:inline-flex; align-items:center; gap:6px;">
-                    <span class="dashicons dashicons-admin-media"></span>
-                    انتخاب رسانه
-                  </button>
-                </div>
-              </div>
-              <div class="ntv-field-group ntv-mt-2">
-                <label>سطح دسترسی نمایش:</label>
-                <select name="ntv_settings[menu_items][${newIndex}][visibility]" class="ntv-item-visibility-select">
-                  <option value="all">نمایش برای همه کاربران</option>
-                  <option value="logged_in">فقط کاربران وارد شده</option>
-                  <option value="guests">فقط کاربران مهمان</option>
-                </select>
-              </div>
-            </div>
-          </div>
-          <div class="ntv-row-actions">
-            <button type="button" class="ntv-delete-item-btn" title="حذف آیتم"><span class="dashicons dashicons-trash"></span></button>
-          </div>
-        </div>
-      `;
-
-      list.append(rowHtml);
-      reindexRepeater();
+      activeList.append(rowHtml);
+      reindexRepeater(activeList);
       updateLivePreview();
     });
   }
 
   /**
-   * Reindex Main Menu repeater array names
+   * Reindex Main Menu repeater array names (supports single & per-language prefixes)
    */
-  function reindexRepeater() {
-    $('#ntv-menu-items-list .ntv-menu-item-row').each(function (index) {
-      $(this).attr('data-index', index);
-      $(this).find('input, select, textarea').each(function () {
-        const name = $(this).attr('name');
-        if (name) {
-          const updatedName = name.replace(/\[menu_items\]\[\d+\]/, `[menu_items][${index}]`);
-          $(this).attr('name', updatedName);
-        }
+  function reindexRepeater(targetList) {
+    const lists = targetList && targetList.length ? targetList : $('.ntv-lang-items-list');
+    lists.each(function () {
+      const list = $(this);
+      const fieldPrefix = list.data('field-prefix') || 'ntv_settings[menu_items]';
+      list.children('.ntv-menu-item-row').each(function (index) {
+        $(this).attr('data-index', index);
+        $(this).find('input, select, textarea').each(function () {
+          const name = $(this).attr('name');
+          if (name) {
+            const keyMatch = name.match(/\[([a-zA-Z0-9_]+)\]$/);
+            if (keyMatch && keyMatch[1]) {
+              $(this).attr('name', `${fieldPrefix}[${index}][${keyMatch[1]}]`);
+            }
+          }
+        });
       });
     });
   }
@@ -984,8 +1147,8 @@
     });
     grid.html(iconsHtml);
 
-    // Open Modal from Main Menu repeater row
-    $('#ntv-menu-items-list').on('click', '.ntv-row-icon-trigger', function () {
+    // Open Modal from Main Menu repeater row (single or per-language pane)
+    $(document).on('click', '.ntv-lang-items-list .ntv-row-icon-trigger', function () {
       currentTargetRow = $(this).closest('.ntv-menu-item-row');
       search.val('').trigger('input');
       modal.fadeIn(150);
@@ -1379,7 +1542,7 @@
 
     let backdropVal = 'blur(' + blurPx + 'px) saturate(180%)';
     if (presetStyle === 'liquid_glass') {
-      backdropVal = 'blur(' + blurPx + 'px) saturate(195%) brightness(1.08)';
+      backdropVal = 'blur(' + blurPx + 'px) saturate(210%) brightness(1.06)';
     } else if (presetStyle === 'material_you') {
       backdropVal = 'blur(' + blurPx + 'px)';
     }
@@ -1399,7 +1562,7 @@
       currentActiveIndex = 0;
     }
 
-    $('#ntv-menu-items-list .ntv-menu-item-row').each(function (idx) {
+    getActiveMenuItemsList().children('.ntv-menu-item-row').each(function (idx) {
       const title = $(this).find('.ntv-item-title-input').val() || 'تب';
       const iconKey = $(this).find('.ntv-item-icon-input').val() || 'home';
       const iconType = $(this).find('.ntv-item-icon-type-input').val() || 'lucide';

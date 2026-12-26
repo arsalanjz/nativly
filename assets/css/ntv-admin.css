@@ -1744,10 +1744,10 @@ input[type="range"].ntv-opacity-slider {
 }
 
 .ntv-phone-screen .ntv-preset-liquid_glass .ntv-glass-nav {
-  background: var(--ntv-glass-bg, rgba(26, 28, 36, 0.42)) !important;
+  background: var(--ntv-glass-bg, rgba(26, 28, 36, 0.28)) !important;
   border: 1px solid var(--ntv-glass-border, rgba(255, 255, 255, 0.28)) !important;
-  -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 22px)) saturate(195%) brightness(1.08) !important;
-  backdrop-filter: blur(var(--ntv-glass-blur, 22px)) saturate(195%) brightness(1.08) !important;
+  -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(210%) brightness(1.06) !important;
+  backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(210%) brightness(1.06) !important;
   box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.52),
               inset 0 -1px 1px rgba(255, 255, 255, 0.14),
               0 14px 36px rgba(0, 0, 0, 0.34) !important;
@@ -2051,4 +2051,131 @@ input[type="range"].ntv-opacity-slider {
 }
 .ntv-more-trigger-item.is-open svg {
   stroke: var(--ntv-active-text, #FFFFFF) !important;
+}
+
+/* ==========================================================================
+   Phase 20 (v3.0.0): Bilingual Admin Header Toggle, Per-Language Tabs & Switcher UI
+   ========================================================================== */
+.ntv-admin-wrap.ntv-admin-ltr {
+  direction: ltr;
+  text-align: left;
+  margin: 20px 20px 0 0;
+}
+
+.ntv-admin-lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  padding: 3px;
+  gap: 2px;
+  direction: ltr;
+}
+
+.ntv-admin-lang-btn {
+  border: none;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 6px 11px;
+  border-radius: 999px;
+  cursor: pointer;
+  line-height: 1;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.ntv-admin-lang-btn:hover {
+  color: #FFFFFF;
+}
+
+.ntv-admin-lang-btn.is-active {
+  background: #0047FF;
+  color: #FFFFFF;
+  box-shadow: 0 2px 8px rgba(0, 71, 255, 0.38);
+}
+
+.ntv-lang-tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.ntv-lang-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1.5px solid #E2E8F0;
+  background: #F8FAFC;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.ntv-lang-tab-btn:hover {
+  border-color: #94A3B8;
+  background: #F1F5F9;
+}
+
+.ntv-lang-tab-btn.is-active {
+  border-color: #0047FF;
+  background: #EFF6FF;
+  color: #0047FF;
+  box-shadow: 0 2px 8px rgba(0, 71, 255, 0.12);
+}
+
+.ntv-lang-sync-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #F0F6FC;
+  border: 1px dashed #93C5FD;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+
+.ntv-sync-lang-items-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.ntv-manual-lang-box {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 10px;
+}
+
+.ntv-pwa-lang-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ntv-pwa-lang-card {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+
+.ntv-pwa-lang-heading {
+  display: block;
+  font-size: 13px;
+  color: #0F172A;
 }

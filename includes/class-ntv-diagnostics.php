@@ -455,6 +455,37 @@ class NTV_Diagnostics {
 			'help'    => __( 'ناتیولی به طور خودکار هوک‌های پاک‌سازی کش و فیلترهای تاخیر اسکریپت را به افزونه‌های کش معروف تزریق می‌کند تا رندر نوبار آنی و بدون تاخیر باشد.', 'nativly' ),
 		);
 
+		// 8. Multilingual / i18n Status (Phase 20 - v3.0.0).
+		$i18n_provider = class_exists( 'NTV_I18n' ) ? NTV_I18n::detect_provider() : 'none';
+		$i18n_label    = class_exists( 'NTV_I18n' ) ? NTV_I18n::get_provider_label( $i18n_provider ) : __( 'تک‌زبانه (Single Language)', 'nativly' );
+		$i18n_langs    = class_exists( 'NTV_I18n' ) ? NTV_I18n::get_languages() : array();
+		$lang_codes    = array();
+		foreach ( $i18n_langs as $lg ) {
+			if ( ! empty( $lg['short_code'] ) ) {
+				$lang_codes[] = $lg['short_code'];
+			}
+		}
+		$lang_codes_str = ! empty( $lang_codes ) ? implode( ' / ', $lang_codes ) : strtoupper( substr( get_locale(), 0, 2 ) );
+
+		$results['multilingual'] = array(
+			'status'  => 'ok',
+			'title'   => __( 'وضعیت چندزبانه‌سازی (Multilingual / i18n)', 'nativly' ),
+			'message' => ( count( $i18n_langs ) > 1 )
+				? sprintf(
+					/* translators: 1: Detected multilingual provider, 2: Active language codes */
+					__( 'موتور چندزبانه فعال: %1$s — زبان‌های شناسایی‌شده: %2$s. تغییر جهت خودکار RTL/LTR، منوی مجزا به ازای هر زبان و سوییچر تغییر زبان آماده استفاده است.', 'nativly' ),
+					$i18n_label,
+					$lang_codes_str
+				)
+				: sprintf(
+					/* translators: %s: Active language code */
+					__( 'سایت در حالت تک‌زبانه (%s) قرار دارد. در صورت نصب WPML، Polylang، TranslatePress، Weglot یا فعال‌سازی حالت دوزبانه دستی در تب اول، قابلیت‌های چندزبانه به صورت خودکار فعال می‌شوند.', 'nativly' ),
+					$lang_codes_str
+				),
+			'detail'  => $i18n_label . ' (' . $lang_codes_str . ')',
+			'help'    => __( 'ناتیولی به طور خودکار افزونه‌های WPML، Polylang، TranslatePress و Weglot را شناسایی می‌کند و همچنین حالت دوزبانه دستی بدون نیاز به افزونه جانبی را پشتیبانی می‌نماید.', 'nativly' ),
+		);
+
 		return $results;
 	}
 
@@ -486,6 +517,16 @@ class NTV_Diagnostics {
 		$report  .= 'LiteSpeed Active: ' . ( defined( 'LSCWP_V' ) ? 'Yes (v' . LSCWP_V . ')' : 'No' ) . "\n";
 		$report  .= 'WP Rocket Active: ' . ( defined( 'WP_ROCKET_VERSION' ) ? 'Yes (v' . WP_ROCKET_VERSION . ')' : 'No' ) . "\n";
 		$report  .= 'Cache Version: ntv-v' . get_option( 'ntv_cache_version', 1 ) . "\n";
+		if ( class_exists( 'NTV_I18n' ) ) {
+			$i18n_provider_r = NTV_I18n::detect_provider();
+			$i18n_codes_r    = array_map(
+				function ( $l ) {
+					return $l['short_code'] ?? '';
+				},
+				NTV_I18n::get_languages()
+			);
+			$report .= 'Multilingual Provider: ' . $i18n_provider_r . ' (' . implode( ', ', array_filter( $i18n_codes_r ) ) . ")\n";
+		}
 
 		$settings = NTV_Core::get_settings();
 		$report  .= "\n--- Configuration Summary ---\n";

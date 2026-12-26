@@ -200,7 +200,7 @@ class NTV_Core {
 			$saved     = is_array( $raw_saved ) ? $raw_saved : array();
 
 			// Automatically increment dynamic cache version when plugin version changes.
-			$current_ver = defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.1';
+			$current_ver = defined( 'NTV_VERSION' ) ? NTV_VERSION : '3.0.0';
 			if ( is_array( $raw_saved ) && ( empty( $raw_saved['_version'] ) || $raw_saved['_version'] !== $current_ver ) ) {
 				$raw_saved['_version'] = $current_ver;
 				$saved['_version']     = $current_ver;
@@ -239,7 +239,7 @@ class NTV_Core {
 	public static function update_settings( array $new_settings ) {
 		$defaults            = class_exists( 'NTV_Activator' ) ? NTV_Activator::get_default_settings() : array();
 		$merged              = array_merge( $defaults, $new_settings );
-		$merged['_version']  = defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.1';
+		$merged['_version']  = defined( 'NTV_VERSION' ) ? NTV_VERSION : '3.0.0';
 
 		$updated = update_option( 'ntv_settings', $merged, false );
 
@@ -432,6 +432,11 @@ class NTV_Core {
 	 * @return void
 	 */
 	private function load_subcomponents() {
+		// Multilingual Integration Engine (Phase 20 - v3.0.0).
+		if ( file_exists( NTV_PATH . 'includes/class-ntv-i18n.php' ) ) {
+			require_once NTV_PATH . 'includes/class-ntv-i18n.php';
+		}
+
 		// Frontend Navbar Component (Phase 2).
 		if ( file_exists( NTV_PATH . 'includes/class-ntv-navbar.php' ) ) {
 			require_once NTV_PATH . 'includes/class-ntv-navbar.php';

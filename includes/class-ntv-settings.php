@@ -62,6 +62,39 @@ class NTV_Settings {
 		// AJAX endpoints.
 		add_action( 'wp_ajax_ntv_purge_cache', array( $this, 'ajax_purge_cache' ) );
 		add_action( 'wp_ajax_ntv_reset_settings', array( $this, 'ajax_reset_settings' ) );
+		add_action( 'wp_ajax_ntv_sync_lang_items', array( $this, 'ajax_sync_lang_items' ) );
+		add_action( 'wp_ajax_ntv_set_admin_lang', array( $this, 'ajax_set_admin_lang' ) );
+	}
+
+	/**
+	 * Get the active admin UI language ('fa' or 'en') saved per user meta `ntv_admin_ui_lang`.
+	 *
+	 * Defaults to WordPress `get_user_locale()`.
+	 *
+	 * @return string 'fa' or 'en'.
+	 */
+	public static function get_admin_ui_lang() {
+		$user_id = function_exists( 'get_current_user_id' ) ? (int) get_current_user_id() : 0;
+		if ( $user_id > 0 && function_exists( 'get_user_meta' ) ) {
+			$saved = (string) get_user_meta( $user_id, 'ntv_admin_ui_lang', true );
+			if ( in_array( $saved, array( 'fa', 'en' ), true ) ) {
+				return $saved;
+			}
+		}
+
+		$locale = function_exists( 'get_user_locale' ) ? (string) get_user_locale() : ( function_exists( 'get_locale' ) ? (string) get_locale() : 'fa_IR' );
+		return ( 0 === strpos( strtolower( $locale ), 'fa' ) ) ? 'fa' : 'en';
+	}
+
+	/**
+	 * Return bilingual admin UI string matching the active admin UI language toggle (`fa` | `en`).
+	 *
+	 * @param string $fa Persian string.
+	 * @param string $en English string.
+	 * @return string
+	 */
+	public static function ui_t( $fa, $en ) {
+		return ( 'en' === self::get_admin_ui_lang() ) ? __( $en, 'nativly' ) : __( $fa, 'nativly' ); // phpcs:ignore WordPress.WP.I18n.NonSingularStringLiteralText
 	}
 
 	/**
@@ -337,9 +370,9 @@ class NTV_Settings {
 				'active_pill_bg'      => 'rgba(255, 255, 255, 0.24)',
 				'active_text_color'   => 'rgba(255, 255, 255, 1)',
 				'inactive_icon_color' => 'rgba(255, 255, 255, 0.90)',
-				'glass_bg_color'      => 'rgba(26, 28, 36, 0.42)',
+				'glass_bg_color'      => 'rgba(26, 28, 36, 0.28)',
 				'glass_border_color'  => 'rgba(255, 255, 255, 0.28)',
-				'blur_px'             => 22,
+				'blur_px'             => 20,
 				'radius_pct'          => 100,
 				'pill_radius_pct'     => 100,
 			),
@@ -896,6 +929,9 @@ class NTV_Settings {
 		// Localize script data with Lucide catalog and current settings.
 		$icons_catalog = class_exists( 'NTV_Icons' ) ? NTV_Icons::get_all_icons() : array();
 		$site_palette  = self::get_site_palette();
+		$admin_ui_lang = self::get_admin_ui_lang();
+		$languages     = class_exists( 'NTV_I18n' ) ? NTV_I18n::get_languages() : array();
+		$default_lang  = class_exists( 'NTV_I18n' ) ? NTV_I18n::get_default_language() : 'fa';
 
 		wp_localize_script(
 			'ntv-admin-js',
@@ -903,20 +939,26 @@ class NTV_Settings {
 			array(
 				'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
 				'nonce'           => wp_create_nonce( 'ntv_admin_nonce' ),
-				'isRTL'           => is_rtl(),
+				'isRTL'           => ( 'fa' === $admin_ui_lang ),
+				'adminUiLang'     => $admin_ui_lang,
+				'defaultLang'     => $default_lang,
+				'languages'       => $languages,
 				'icons'           => $icons_catalog,
 				'iconSvgs'        => $icons_catalog,
 				'sitePalette'     => $site_palette,
 				'presets'         => self::get_presets_config( $site_palette ),
 				'currentSettings' => NTV_Core::get_settings(),
 				'i18n'            => array(
-					'purgeSuccess'    => __( 'کش PWA با موفقیت پاک‌سازی و بروزرسانی شد!', 'nativly' ),
-					'resetConfirm'    => __( 'آیا از بازنشانی کلیه تنظیمات به حالت اولیه اطمینان دارید؟ این عمل غیرقابل بازگشت است.', 'nativly' ),
-					'selectIcon'      => __( 'انتخاب آیکون', 'nativly' ),
-					'selectFontTitle' => __( 'انتخاب یا بارگذاری فایل فونت (WOFF2 / WOFF / TTF)', 'nativly' ),
-					'selectFontBtn'   => __( 'انتخاب این فونت', 'nativly' ),
-					'copied'          => __( 'کپی شد!', 'nativly' ),
-					'saveSuccess'     => __( 'تنظیمات با موفقیت ذخیره شدند.', 'nativly' ),
+					'purgeSuccess'    => self::ui_t( 'کش PWA با موفقیت پاک‌سازی و بروزرسانی شد!', 'PWA cache purged and updated successfully!' ),
+					'resetConfirm'    => self::ui_t( 'آیا از بازنشانی کلیه تنظیمات به حالت اولیه اطمینان دارید؟ این عمل غیرقابل بازگشت است.', 'Are you sure you want to reset all settings to defaults? This cannot be undone.' ),
+					'selectIcon'      => self::ui_t( 'انتخاب آیکون', 'Select Icon' ),
+					'selectFontTitle' => self::ui_t( 'انتخاب یا بارگذاری فایل فونت (WOFF2 / WOFF / TTF)', 'Select or Upload Font File (WOFF2 / WOFF / TTF)' ),
+					'selectFontBtn'   => self::ui_t( 'انتخاب این فونت', 'Use This Font' ),
+					'copied'          => self::ui_t( 'کپی شد!', 'Copied!' ),
+					'saveSuccess'     => self::ui_t( 'تنظیمات با موفقیت ذخیره شدند.', 'Settings saved successfully.' ),
+					'syncingLang'     => self::ui_t( 'در حال همگام‌سازی...', 'Syncing...' ),
+					'syncSuccess'     => self::ui_t( 'آیتم‌ها با موفقیت از زبان اصلی همگام‌سازی و ترجمه شدند!', 'Items synced and translated from primary language!' ),
+					'syncError'       => self::ui_t( 'خطا در همگام‌سازی آیتم‌ها.', 'Error syncing language items.' ),
 				),
 			)
 		);
@@ -967,6 +1009,9 @@ class NTV_Settings {
 				if ( is_array( $imported_data ) ) {
 					$sanitized = $this->sanitize_settings( $imported_data );
 					NTV_Core::update_settings( $sanitized );
+			if ( class_exists( 'NTV_I18n' ) ) {
+				NTV_I18n::reset_cache();
+			}
 					add_settings_error( 'ntv_settings', 'ntv_import_success', __( 'تنظیمات با موفقیت درون‌ریزی شدند.', 'nativly' ), 'updated' );
 				} else {
 					add_settings_error( 'ntv_settings', 'ntv_import_error', __( 'فایل انتخابی معتبر نیست.', 'nativly' ), 'error' );
@@ -996,6 +1041,9 @@ class NTV_Settings {
 			}
 
 			NTV_Core::update_settings( $sanitized );
+			if ( class_exists( 'NTV_I18n' ) ) {
+				NTV_I18n::reset_cache();
+			}
 
 			// Purge all caching layers (LiteSpeed, WP Rocket, Super Cache, W3TC, SG, Perfmatters, Object Cache).
 			self::purge_all_caches();
@@ -1056,6 +1104,79 @@ class NTV_Settings {
 					'badge_text' => sanitize_text_field( $item['badge_text'] ?? '' ),
 					'visibility' => in_array( $item['visibility'] ?? '', array( 'all', 'logged_in', 'guests', 'roles' ), true ) ? $item['visibility'] : 'all',
 					'roles'      => isset( $item['roles'] ) && is_array( $item['roles'] ) ? array_map( 'sanitize_key', $item['roles'] ) : array(),
+				);
+			}
+		}
+
+		// Per-Language Menu Items (`nav_items_by_lang`) with automatic default-language sync to `menu_items`.
+		$clean['nav_items_by_lang'] = array();
+		if ( isset( $input['nav_items_by_lang'] ) && is_array( $input['nav_items_by_lang'] ) ) {
+			foreach ( $input['nav_items_by_lang'] as $lang_code => $lang_items ) {
+				$lang_key = strtolower( sanitize_key( (string) $lang_code ) );
+				if ( '' === $lang_key || ! is_array( $lang_items ) ) {
+					continue;
+				}
+				$sanitized_lang_items = array();
+				foreach ( $lang_items as $item ) {
+					if ( empty( $item['title'] ) && empty( $item['url'] ) ) {
+						continue;
+					}
+					$custom_svg = '';
+					if ( ! empty( $item['custom_svg'] ) && class_exists( 'NTV_Icons' ) ) {
+						$custom_svg = NTV_Icons::sanitize_svg( (string) $item['custom_svg'] );
+					}
+					$sanitized_lang_items[] = array(
+						'id'         => ! empty( $item['id'] ) ? sanitize_key( $item['id'] ) : uniqid( 'item_' ),
+						'title'      => sanitize_text_field( $item['title'] ?? '' ),
+						'url'        => esc_url_raw( $item['url'] ?? '' ),
+						'icon_type'  => ( isset( $item['icon_type'] ) && 'custom' === $item['icon_type'] ) ? 'custom' : 'lucide',
+						'icon'       => sanitize_key( $item['icon'] ?? 'home' ),
+						'custom_svg' => $custom_svg,
+						'badge_type' => in_array( $item['badge_type'] ?? '', array( 'none', 'wc_cart_count', 'custom' ), true ) ? $item['badge_type'] : 'none',
+						'badge_text' => sanitize_text_field( $item['badge_text'] ?? '' ),
+						'visibility' => in_array( $item['visibility'] ?? '', array( 'all', 'logged_in', 'guests', 'roles' ), true ) ? $item['visibility'] : 'all',
+						'roles'      => isset( $item['roles'] ) && is_array( $item['roles'] ) ? array_map( 'sanitize_key', $item['roles'] ) : array(),
+					);
+				}
+				$clean['nav_items_by_lang'][ $lang_key ] = $sanitized_lang_items;
+			}
+			$def_lang = class_exists( 'NTV_I18n' ) ? NTV_I18n::get_default_language() : 'fa';
+			if ( ! empty( $clean['nav_items_by_lang'][ $def_lang ] ) ) {
+				$clean['menu_items'] = $clean['nav_items_by_lang'][ $def_lang ];
+			} elseif ( empty( $clean['menu_items'] ) && ! empty( $clean['nav_items_by_lang'] ) ) {
+				$clean['menu_items'] = reset( $clean['nav_items_by_lang'] );
+			}
+		}
+
+		// Language Switcher & Manual Multilingual Settings (v3.0.0).
+		$clean['lang_switcher_enable']       = ! empty( $input['lang_switcher_enable'] ) ? 1 : 0;
+		$clean['lang_switcher_placement']    = in_array( $input['lang_switcher_placement'] ?? '', array( 'floating', 'navbar', 'more_menu' ), true ) ? $input['lang_switcher_placement'] : 'floating';
+		$clean['lang_switcher_floating_pos'] = ( isset( $input['lang_switcher_floating_pos'] ) && 'top-left' === $input['lang_switcher_floating_pos'] ) ? 'top-left' : 'top-right';
+		$clean['lang_switcher_style']        = in_array( $input['lang_switcher_style'] ?? '', array( 'code', 'globe', 'flag' ), true ) ? $input['lang_switcher_style'] : 'code';
+		$clean['lang_switcher_globe_icon']   = in_array( $input['lang_switcher_globe_icon'] ?? '', array( 'globe', 'languages', 'globe-2' ), true ) ? $input['lang_switcher_globe_icon'] : 'globe';
+
+		$clean['manual_multilingual_enable'] = ! empty( $input['manual_multilingual_enable'] ) ? 1 : 0;
+		$clean['manual_primary_code']        = ! empty( $input['manual_primary_code'] ) ? strtolower( substr( sanitize_key( $input['manual_primary_code'] ), 0, 5 ) ) : 'fa';
+		$clean['manual_primary_label']       = ! empty( $input['manual_primary_label'] ) ? sanitize_text_field( $input['manual_primary_label'] ) : 'فارسی';
+		$clean['manual_primary_dir']         = ( isset( $input['manual_primary_dir'] ) && 'ltr' === $input['manual_primary_dir'] ) ? 'ltr' : 'rtl';
+		$clean['manual_secondary_code']      = ! empty( $input['manual_secondary_code'] ) ? strtolower( substr( sanitize_key( $input['manual_secondary_code'] ), 0, 5 ) ) : 'en';
+		$clean['manual_secondary_label']     = ! empty( $input['manual_secondary_label'] ) ? sanitize_text_field( $input['manual_secondary_label'] ) : 'English';
+		$clean['manual_secondary_dir']       = ( isset( $input['manual_secondary_dir'] ) && 'rtl' === $input['manual_secondary_dir'] ) ? 'rtl' : 'ltr';
+		$clean['manual_secondary_prefix']    = ! empty( $input['manual_secondary_prefix'] ) ? sanitize_text_field( trim( (string) $input['manual_secondary_prefix'] ) ) : '/en/';
+
+		// Per-Language PWA Install Prompt Texts (`pwa_texts_by_lang`).
+		$clean['pwa_texts_by_lang'] = array();
+		if ( isset( $input['pwa_texts_by_lang'] ) && is_array( $input['pwa_texts_by_lang'] ) ) {
+			foreach ( $input['pwa_texts_by_lang'] as $p_lang => $p_texts ) {
+				$lang_key = strtolower( sanitize_key( (string) $p_lang ) );
+				if ( '' === $lang_key || ! is_array( $p_texts ) ) {
+					continue;
+				}
+				$clean['pwa_texts_by_lang'][ $lang_key ] = array(
+					'install_prompt_title' => sanitize_text_field( $p_texts['install_prompt_title'] ?? '' ),
+					'install_prompt_desc'  => sanitize_textarea_field( $p_texts['install_prompt_desc'] ?? '' ),
+					'install_btn_label'    => sanitize_text_field( $p_texts['install_btn_label'] ?? '' ),
+					'dismiss_btn_label'    => sanitize_text_field( $p_texts['dismiss_btn_label'] ?? '' ),
 				);
 			}
 		}
@@ -1288,24 +1409,119 @@ class NTV_Settings {
 	}
 
 	/**
+	 * AJAX Handler: Auto-Sync navbar items from primary language to a target language.
+	 *
+	 * Copies items, preserves all icons & badges, and resolves translated URLs & titles
+	 * via NTV_I18n::get_translated_url().
+	 *
+	 * @return void
+	 */
+	public function ajax_sync_lang_items() {
+		check_ajax_referer( 'ntv_admin_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'اجازه دسترسی ندارید.', 'nativly' ) ) );
+		}
+
+		$target_lang = isset( $_POST['target_lang'] ) ? strtolower( sanitize_key( wp_unslash( $_POST['target_lang'] ) ) ) : '';
+		if ( '' === $target_lang ) {
+			wp_send_json_error( array( 'message' => __( 'کد زبان مقصد نامعتبر است.', 'nativly' ) ) );
+		}
+
+		$source_items = array();
+		if ( isset( $_POST['source_items'] ) && is_array( $_POST['source_items'] ) ) {
+			$source_items = wp_unslash( $_POST['source_items'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		} else {
+			$settings     = NTV_Core::get_settings();
+			$def_lang     = class_exists( 'NTV_I18n' ) ? NTV_I18n::get_default_language() : 'fa';
+			$source_items = ! empty( $settings['nav_items_by_lang'][ $def_lang ] )
+				? $settings['nav_items_by_lang'][ $def_lang ]
+				: ( $settings['menu_items'] ?? array() );
+		}
+
+		$synced = array();
+		foreach ( $source_items as $idx => $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$orig_url   = esc_url_raw( (string) ( $item['url'] ?? '' ) );
+			$orig_title = sanitize_text_field( (string) ( $item['title'] ?? '' ) );
+			$translated = class_exists( 'NTV_I18n' ) ? NTV_I18n::get_translated_url( $orig_url, $target_lang ) : array(
+				'url'   => $orig_url,
+				'title' => '',
+			);
+
+			$synced[] = array(
+				'id'         => 'item_' . $target_lang . '_' . $idx . '_' . wp_rand( 100, 999 ),
+				'title'      => ! empty( $translated['title'] ) ? sanitize_text_field( $translated['title'] ) : $orig_title,
+				'url'        => ! empty( $translated['url'] ) ? esc_url_raw( $translated['url'] ) : $orig_url,
+				'icon_type'  => ( isset( $item['icon_type'] ) && 'custom' === $item['icon_type'] ) ? 'custom' : 'lucide',
+				'icon'       => sanitize_key( (string) ( $item['icon'] ?? 'home' ) ),
+				'custom_svg' => ! empty( $item['custom_svg'] ) && class_exists( 'NTV_Icons' ) ? NTV_Icons::sanitize_svg( (string) $item['custom_svg'] ) : '',
+				'badge_type' => in_array( $item['badge_type'] ?? '', array( 'none', 'wc_cart_count', 'custom' ), true ) ? $item['badge_type'] : 'none',
+				'badge_text' => sanitize_text_field( (string) ( $item['badge_text'] ?? '' ) ),
+				'visibility' => in_array( $item['visibility'] ?? '', array( 'all', 'logged_in', 'guests', 'roles' ), true ) ? $item['visibility'] : 'all',
+			);
+		}
+
+		wp_send_json_success(
+			array(
+				'items'   => $synced,
+				'message' => self::ui_t( 'آیتم‌ها با موفقیت همگام‌سازی شدند.', 'Items synced successfully.' ),
+			)
+		);
+	}
+
+	/**
+	 * AJAX Handler: Persist Admin UI Language preference (`fa` or `en`) in user meta `ntv_admin_ui_lang`.
+	 *
+	 * @return void
+	 */
+	public function ajax_set_admin_lang() {
+		check_ajax_referer( 'ntv_admin_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( array( 'message' => __( 'اجازه دسترسی ندارید.', 'nativly' ) ) );
+		}
+
+		$lang = isset( $_POST['lang'] ) ? strtolower( sanitize_key( wp_unslash( $_POST['lang'] ) ) ) : 'fa';
+		if ( ! in_array( $lang, array( 'fa', 'en' ), true ) ) {
+			$lang = 'fa';
+		}
+
+		$user_id = get_current_user_id();
+		if ( $user_id > 0 ) {
+			update_user_meta( $user_id, 'ntv_admin_ui_lang', $lang );
+		}
+
+		wp_send_json_success( array( 'lang' => $lang ) );
+	}
+
+	/**
 	 * Render Nativly Admin Settings Page.
 	 *
 	 * @return void
 	 */
 	public function render_settings_page() {
-		$settings   = NTV_Core::get_settings();
-		$is_rtl     = is_rtl();
-		$dir        = $is_rtl ? 'rtl' : 'ltr';
-		$active_tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'menu';
+		$settings      = NTV_Core::get_settings();
+		$admin_ui_lang = self::get_admin_ui_lang();
+		$is_rtl        = ( 'fa' === $admin_ui_lang );
+		$dir           = $is_rtl ? 'rtl' : 'ltr';
+		$wrap_class    = $is_rtl ? 'wrap ntv-admin-wrap' : 'wrap ntv-admin-wrap ntv-admin-ltr';
+		$active_tab    = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'menu';
 		if ( ! in_array( $active_tab, array( 'menu', 'styling', 'theme', 'pwa', 'tools', 'diagnostics' ), true ) ) {
 			$active_tab = 'menu';
 		}
 
+		$languages    = class_exists( 'NTV_I18n' ) ? NTV_I18n::get_languages() : array();
+		$default_lang = class_exists( 'NTV_I18n' ) ? NTV_I18n::get_default_language() : 'fa';
+		$is_multi     = count( $languages ) > 1;
+
 		if ( isset( $_GET['settings-updated'] ) && 'true' === $_GET['settings-updated'] ) {
-			add_settings_error( 'ntv_settings', 'ntv_settings_saved', __( 'تنظیمات Nativly با موفقیت ذخیره شدند.', 'nativly' ), 'updated' );
+			add_settings_error( 'ntv_settings', 'ntv_settings_saved', self::ui_t( 'تنظیمات Nativly با موفقیت ذخیره شدند.', 'Nativly settings saved successfully.' ), 'updated' );
 		}
 		?>
-		<div class="wrap ntv-admin-wrap" dir="<?php echo esc_attr( $dir ); ?>">
+		<div class="<?php echo esc_attr( $wrap_class ); ?>" dir="<?php echo esc_attr( $dir ); ?>">
 			<!-- WP Core Header Anchor to ensure admin notices stay above header -->
 			<hr class="wp-header-end">
 
@@ -1320,13 +1536,18 @@ class NTV_Settings {
 					</div>
 					<div>
 						<h1 class="ntv-admin-title">Nativly</h1>
-						<p class="ntv-admin-tagline"><?php esc_html_e( 'تبدیل وردپرس به اپلیکیشن بومی با نوبار گسترش‌پذیر شیشه‌ای و PWA', 'nativly' ); ?> <span class="ntv-version-tag">v<?php echo esc_html( defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.1' ); ?></span></p>
+						<p class="ntv-admin-tagline"><?php echo esc_html( self::ui_t( 'تبدیل وردپرس به اپلیکیشن بومی با نوبار گسترش‌پذیر شیشه‌ای و PWA', 'Transform WordPress into a native-like PWA with an expanding glassmorphic navbar' ) ); ?> <span class="ntv-version-tag">v<?php echo esc_html( defined( 'NTV_VERSION' ) ? NTV_VERSION : '3.0.0' ); ?></span></p>
 					</div>
 				</div>
 				<div class="ntv-header-actions">
+					<!-- Bilingual Admin UI Toggle Pill (FA | EN) -->
+					<div class="ntv-admin-lang-toggle" role="group" aria-label="<?php echo esc_attr( self::ui_t( 'زبان پنل مدیریت', 'Admin Panel Language' ) ); ?>">
+						<button type="button" class="ntv-admin-lang-btn <?php echo 'fa' === $admin_ui_lang ? 'is-active' : ''; ?>" data-admin-lang="fa">FA</button>
+						<button type="button" class="ntv-admin-lang-btn <?php echo 'en' === $admin_ui_lang ? 'is-active' : ''; ?>" data-admin-lang="en">EN</button>
+					</div>
 					<button type="button" id="ntv-purge-cache-btn" class="button button-secondary ntv-btn-action">
 						<span class="dashicons dashicons-update"></span>
-						<?php esc_html_e( 'پاک‌سازی کش', 'nativly' ); ?>
+						<?php echo esc_html( self::ui_t( 'پاک‌سازی کش', 'Purge Cache' ) ); ?>
 					</button>
 				</div>
 			</div>
@@ -1341,12 +1562,12 @@ class NTV_Settings {
 				<div class="ntv-settings-col">
 					<!-- Tab Navigation -->
 					<nav class="ntv-tabs-nav" role="tablist">
-						<button type="button" class="ntv-tab-btn <?php echo 'menu' === $active_tab ? 'is-active' : ''; ?>" data-tab="menu"><?php esc_html_e( 'آیتم‌های نوبار', 'nativly' ); ?></button>
-						<button type="button" class="ntv-tab-btn <?php echo 'styling' === $active_tab ? 'is-active' : ''; ?>" data-tab="styling"><?php esc_html_e( 'طراحی شیشه‌ای و استایل', 'nativly' ); ?></button>
-						<button type="button" class="ntv-tab-btn <?php echo 'theme' === $active_tab ? 'is-active' : ''; ?>" data-tab="theme"><?php esc_html_e( 'قالب و حس اپلیکیشن', 'nativly' ); ?></button>
-						<button type="button" class="ntv-tab-btn <?php echo 'pwa' === $active_tab ? 'is-active' : ''; ?>" data-tab="pwa"><?php esc_html_e( 'اپلیکیشن و PWA', 'nativly' ); ?></button>
-						<button type="button" class="ntv-tab-btn <?php echo 'tools' === $active_tab ? 'is-active' : ''; ?>" data-tab="tools"><?php esc_html_e( 'ابزارها و کش', 'nativly' ); ?></button>
-						<button type="button" class="ntv-tab-btn <?php echo 'diagnostics' === $active_tab ? 'is-active' : ''; ?>" data-tab="diagnostics"><?php esc_html_e( 'وضعیت و عیب‌یابی', 'nativly' ); ?></button>
+						<button type="button" class="ntv-tab-btn <?php echo 'menu' === $active_tab ? 'is-active' : ''; ?>" data-tab="menu"><?php echo esc_html( self::ui_t( 'آیتم‌های نوبار', 'Navbar Items' ) ); ?></button>
+						<button type="button" class="ntv-tab-btn <?php echo 'styling' === $active_tab ? 'is-active' : ''; ?>" data-tab="styling"><?php echo esc_html( self::ui_t( 'طراحی شیشه‌ای و استایل', 'Glass Styling' ) ); ?></button>
+						<button type="button" class="ntv-tab-btn <?php echo 'theme' === $active_tab ? 'is-active' : ''; ?>" data-tab="theme"><?php echo esc_html( self::ui_t( 'قالب و حس اپلیکیشن', 'Theme & Native Feel' ) ); ?></button>
+						<button type="button" class="ntv-tab-btn <?php echo 'pwa' === $active_tab ? 'is-active' : ''; ?>" data-tab="pwa"><?php echo esc_html( self::ui_t( 'اپلیکیشن و PWA', 'App & PWA' ) ); ?></button>
+						<button type="button" class="ntv-tab-btn <?php echo 'tools' === $active_tab ? 'is-active' : ''; ?>" data-tab="tools"><?php echo esc_html( self::ui_t( 'ابزارها و کش', 'Tools & Cache' ) ); ?></button>
+						<button type="button" class="ntv-tab-btn <?php echo 'diagnostics' === $active_tab ? 'is-active' : ''; ?>" data-tab="diagnostics"><?php echo esc_html( self::ui_t( 'وضعیت و عیب‌یابی', 'Diagnostics' ) ); ?></button>
 					</nav>
 
 					<!-- Settings Form (Tabs 1-4) -->
@@ -1385,25 +1606,187 @@ class NTV_Settings {
 								</div>
 							</div>
 
-							<!-- Custom Menu Repeater -->
+							<!-- Custom Menu Repeater (Single or Per-Language Tabs) -->
 							<div id="ntv-custom-repeater-wrap" class="ntv-card ntv-mt-4" style="<?php echo 'custom' === $settings['menu_source'] ? '' : 'display:none;'; ?>">
 								<div class="ntv-card-header-flex">
 									<div>
-										<h3 class="ntv-card-title"><?php esc_html_e( 'آیتم‌های نوار ناوبری', 'nativly' ); ?></h3>
-										<p class="ntv-card-subtitle"><?php esc_html_e( 'با درگ اند دراپ ترتیب آیتم‌ها را تغییر دهید. تب فعال به طور خودکار باز می‌شود.', 'nativly' ); ?></p>
+										<h3 class="ntv-card-title"><?php echo esc_html( self::ui_t( 'آیتم‌های نوار ناوبری', 'Navigation Bar Items' ) ); ?></h3>
+										<p class="ntv-card-subtitle"><?php echo esc_html( self::ui_t( 'با درگ اند دراپ ترتیب آیتم‌ها را تغییر دهید. تب فعال به طور خودکار باز می‌شود.', 'Drag and drop to reorder items. The active tab expands automatically.' ) ); ?></p>
 									</div>
 									<button type="button" id="ntv-add-menu-item-btn" class="button button-secondary">
-										<span class="dashicons dashicons-plus-alt2"></span> <?php esc_html_e( 'افزودن آیتم جدید', 'nativly' ); ?>
+										<span class="dashicons dashicons-plus-alt2"></span> <?php echo esc_html( self::ui_t( 'افزودن آیتم جدید', 'Add New Item' ) ); ?>
 									</button>
 								</div>
 
-								<div id="ntv-menu-items-list" class="ntv-sortable-list">
-									<?php
-									$items = ! empty( $settings['menu_items'] ) && is_array( $settings['menu_items'] ) ? $settings['menu_items'] : array();
-									foreach ( $items as $idx => $item ) :
-										$this->render_menu_item_row( $idx, $item );
-									endforeach;
-									?>
+								<?php if ( $is_multi ) : ?>
+									<!-- Per-Language Tabs Bar -->
+									<div class="ntv-lang-tabs-bar" role="tablist">
+										<?php foreach ( $languages as $l_idx => $l_info ) :
+											$l_code    = (string) $l_info['code'];
+											$is_def_l  = ( $l_code === $default_lang ) || ( 0 === $l_idx && ! in_array( $default_lang, array_column( $languages, 'code' ), true ) );
+											?>
+											<button type="button"
+											        class="ntv-lang-tab-btn <?php echo $is_def_l ? 'is-active' : ''; ?>"
+											        data-lang="<?php echo esc_attr( $l_code ); ?>"
+											        data-is-default="<?php echo $is_def_l ? '1' : '0'; ?>">
+												<span class="ntv-lang-tab-flag"><?php echo esc_html( $l_info['flag_emoji'] ); ?></span>
+												<span><?php echo esc_html( $l_info['name'] . ' (' . $l_info['short_code'] . ')' ); ?></span>
+											</button>
+										<?php endforeach; ?>
+									</div>
+
+									<?php foreach ( $languages as $l_idx => $l_info ) :
+										$l_code   = (string) $l_info['code'];
+										$is_def_l = ( $l_code === $default_lang ) || ( 0 === $l_idx && ! in_array( $default_lang, array_column( $languages, 'code' ), true ) );
+										$l_items  = ! empty( $settings['nav_items_by_lang'][ $l_code ] ) && is_array( $settings['nav_items_by_lang'][ $l_code ] )
+											? $settings['nav_items_by_lang'][ $l_code ]
+											: ( $is_def_l && ! empty( $settings['menu_items'] ) ? $settings['menu_items'] : array() );
+										$prefix   = 'ntv_settings[nav_items_by_lang][' . $l_code . ']';
+										?>
+										<div class="ntv-lang-repeater-pane <?php echo $is_def_l ? 'is-active' : ''; ?>" data-lang="<?php echo esc_attr( $l_code ); ?>" style="<?php echo $is_def_l ? '' : 'display:none;'; ?>">
+											<?php if ( ! $is_def_l ) : ?>
+												<div class="ntv-lang-sync-bar">
+													<span class="ntv-hint" style="margin:0;"><?php echo esc_html( self::ui_t( 'می‌توانید آیتم‌ها را به صورت خودکار از زبان اصلی کپی و لینک‌ها را ترجمه کنید:', 'Copy items from primary language and auto-resolve translated page URLs & titles:' ) ); ?></span>
+													<button type="button" class="button button-secondary ntv-sync-lang-items-btn" data-target-lang="<?php echo esc_attr( $l_code ); ?>">
+														<span class="dashicons dashicons-update-alt"></span>
+														<?php echo esc_html( self::ui_t( 'همگام‌سازی خودکار از زبان اصلی', 'Auto-Sync from Primary Language' ) ); ?>
+													</button>
+												</div>
+											<?php endif; ?>
+
+											<div id="<?php echo $is_def_l ? 'ntv-menu-items-list' : 'ntv-menu-items-list-' . esc_attr( $l_code ); ?>"
+											     class="ntv-sortable-list ntv-lang-items-list"
+											     data-lang="<?php echo esc_attr( $l_code ); ?>"
+											     data-field-prefix="<?php echo esc_attr( $prefix ); ?>">
+												<?php
+												foreach ( $l_items as $idx => $item ) :
+													$this->render_menu_item_row( $idx, $item, $prefix );
+												endforeach;
+												?>
+											</div>
+										</div>
+									<?php endforeach; ?>
+								<?php else : ?>
+									<div id="ntv-menu-items-list" class="ntv-sortable-list ntv-lang-items-list" data-lang="default" data-field-prefix="ntv_settings[menu_items]">
+										<?php
+										$items = ! empty( $settings['menu_items'] ) && is_array( $settings['menu_items'] ) ? $settings['menu_items'] : array();
+										foreach ( $items as $idx => $item ) :
+											$this->render_menu_item_row( $idx, $item, 'ntv_settings[menu_items]' );
+										endforeach;
+										?>
+									</div>
+								<?php endif; ?>
+							</div>
+
+							<!-- Multilingual Engine & Language Switcher Settings (v3.0.0) -->
+							<?php
+							$detected_provider = class_exists( 'NTV_I18n' ) ? NTV_I18n::detect_provider() : 'none';
+							$provider_label    = class_exists( 'NTV_I18n' ) ? NTV_I18n::get_provider_label( $detected_provider ) : 'Single Language';
+							$ls_placement      = $settings['lang_switcher_placement'] ?? 'floating';
+							$ls_floating_pos   = $settings['lang_switcher_floating_pos'] ?? 'top-right';
+							$ls_style          = $settings['lang_switcher_style'] ?? 'code';
+							$ls_globe_icon     = $settings['lang_switcher_globe_icon'] ?? 'globe';
+							?>
+							<div class="ntv-card ntv-mt-4">
+								<div class="ntv-card-header-flex">
+									<div>
+										<h3 class="ntv-card-title"><?php echo esc_html( self::ui_t( 'تنظیمات سوییچر تغییر زبان (Language Switcher)', 'Multilingual & Language Switcher Settings' ) ); ?></h3>
+										<p class="ntv-card-subtitle"><?php echo esc_html( self::ui_t( 'موتور شناسایی‌شده:', 'Detected Provider:' ) . ' ' . $provider_label ); ?></p>
+									</div>
+									<label class="ntv-switch-label">
+										<input type="checkbox" name="ntv_settings[lang_switcher_enable]" id="ntv-lang-switcher-enable" value="1" <?php checked( ! empty( $settings['lang_switcher_enable'] ) ); ?>>
+										<span><?php echo esc_html( self::ui_t( 'فعال‌سازی سوییچر زبان', 'Enable Language Switcher' ) ); ?></span>
+									</label>
+								</div>
+
+								<!-- Manual Multilingual Mode Toggle -->
+								<div class="ntv-field-group ntv-mt-2">
+									<label class="ntv-switch-label">
+										<input type="checkbox" name="ntv_settings[manual_multilingual_enable]" id="ntv-manual-multilingual-enable" value="1" <?php checked( ! empty( $settings['manual_multilingual_enable'] ) ); ?>>
+										<span><?php echo esc_html( self::ui_t( 'حالت دوزبانه دستی (بدون نیاز به WPML یا Polylang)', 'Manual Multilingual Mode (without WPML / Polylang)' ) ); ?></span>
+									</label>
+								</div>
+
+								<div id="ntv-manual-multilingual-box" class="ntv-manual-lang-box" style="<?php echo ! empty( $settings['manual_multilingual_enable'] ) ? '' : 'display:none;'; ?>">
+									<div class="ntv-grid-3">
+										<div class="ntv-field-group">
+											<label><?php echo esc_html( self::ui_t( 'کد زبان اصلی:', 'Primary Code:' ) ); ?></label>
+											<input type="text" name="ntv_settings[manual_primary_code]" value="<?php echo esc_attr( $settings['manual_primary_code'] ?? 'fa' ); ?>" class="small-text" placeholder="fa">
+										</div>
+										<div class="ntv-field-group">
+											<label><?php echo esc_html( self::ui_t( 'نام زبان اصلی:', 'Primary Label:' ) ); ?></label>
+											<input type="text" name="ntv_settings[manual_primary_label]" value="<?php echo esc_attr( $settings['manual_primary_label'] ?? 'فارسی' ); ?>" class="regular-text" placeholder="فارسی">
+										</div>
+										<div class="ntv-field-group">
+											<label><?php echo esc_html( self::ui_t( 'جهت زبان اصلی:', 'Primary Direction:' ) ); ?></label>
+											<select name="ntv_settings[manual_primary_dir]">
+												<option value="rtl" <?php selected( $settings['manual_primary_dir'] ?? 'rtl', 'rtl' ); ?>>RTL</option>
+												<option value="ltr" <?php selected( $settings['manual_primary_dir'] ?? 'rtl', 'ltr' ); ?>>LTR</option>
+											</select>
+										</div>
+									</div>
+									<div class="ntv-grid-2 ntv-mt-2">
+										<div class="ntv-field-group">
+											<label><?php echo esc_html( self::ui_t( 'کد زبان دوم:', 'Secondary Code:' ) ); ?></label>
+											<input type="text" name="ntv_settings[manual_secondary_code]" value="<?php echo esc_attr( $settings['manual_secondary_code'] ?? 'en' ); ?>" class="small-text" placeholder="en">
+										</div>
+										<div class="ntv-field-group">
+											<label><?php echo esc_html( self::ui_t( 'نام زبان دوم:', 'Secondary Label:' ) ); ?></label>
+											<input type="text" name="ntv_settings[manual_secondary_label]" value="<?php echo esc_attr( $settings['manual_secondary_label'] ?? 'English' ); ?>" class="regular-text" placeholder="English">
+										</div>
+										<div class="ntv-field-group">
+											<label><?php echo esc_html( self::ui_t( 'جهت زبان دوم:', 'Secondary Direction:' ) ); ?></label>
+											<select name="ntv_settings[manual_secondary_dir]">
+												<option value="ltr" <?php selected( $settings['manual_secondary_dir'] ?? 'ltr', 'ltr' ); ?>>LTR</option>
+												<option value="rtl" <?php selected( $settings['manual_secondary_dir'] ?? 'ltr', 'rtl' ); ?>>RTL</option>
+											</select>
+										</div>
+										<div class="ntv-field-group">
+											<label><?php echo esc_html( self::ui_t( 'پیشوند آدرس یا دامنه زبان دوم:', 'Secondary URL Prefix:' ) ); ?></label>
+											<input type="text" name="ntv_settings[manual_secondary_prefix]" value="<?php echo esc_attr( $settings['manual_secondary_prefix'] ?? '/en/' ); ?>" class="regular-text" style="direction:ltr;text-align:left;" placeholder="/en/">
+										</div>
+									</div>
+								</div>
+
+								<div id="ntv-lang-switcher-options" class="ntv-mt-3" style="<?php echo ! empty( $settings['lang_switcher_enable'] ) ? '' : 'display:none;'; ?>">
+									<div class="ntv-grid-2">
+										<div class="ntv-field-group">
+											<label for="ntv-lang-switcher-placement"><?php echo esc_html( self::ui_t( 'محل نمایش سوییچر زبان:', 'Switcher Placement:' ) ); ?></label>
+											<select name="ntv_settings[lang_switcher_placement]" id="ntv-lang-switcher-placement" class="regular-text">
+												<option value="floating" <?php selected( $ls_placement, 'floating' ); ?>><?php echo esc_html( self::ui_t( 'دکمه حبابی شناور جدا از نوبار (Floating Glass Bubble)', 'Floating Glass Bubble (Top Corner)' ) ); ?></option>
+												<option value="navbar" <?php selected( $ls_placement, 'navbar' ); ?>><?php echo esc_html( self::ui_t( 'داخل نوبار اصلی (Inside Main Navbar)', 'Inside Main Navbar' ) ); ?></option>
+												<option value="more_menu" <?php selected( $ls_placement, 'more_menu' ); ?>><?php echo esc_html( self::ui_t( 'داخل منوی «بیشتر» (Inside More Bubble Menu)', 'Inside More Bubble Menu' ) ); ?></option>
+											</select>
+										</div>
+
+										<div class="ntv-field-group" id="ntv-lang-floating-pos-wrap" style="<?php echo 'floating' === $ls_placement ? '' : 'display:none;'; ?>">
+											<label for="ntv-lang-floating-pos"><?php echo esc_html( self::ui_t( 'موقعیت دکمه حبابی شناور:', 'Floating Bubble Position:' ) ); ?></label>
+											<select name="ntv_settings[lang_switcher_floating_pos]" id="ntv-lang-floating-pos" class="regular-text">
+												<option value="top-right" <?php selected( $ls_floating_pos, 'top-right' ); ?>><?php echo esc_html( self::ui_t( 'بالا راست (Top Right)', 'Top Right' ) ); ?></option>
+												<option value="top-left" <?php selected( $ls_floating_pos, 'top-left' ); ?>><?php echo esc_html( self::ui_t( 'بالا چپ (Top Left)', 'Top Left' ) ); ?></option>
+											</select>
+										</div>
+									</div>
+
+									<div class="ntv-grid-2 ntv-mt-2">
+										<div class="ntv-field-group">
+											<label for="ntv-lang-switcher-style"><?php echo esc_html( self::ui_t( 'استایل نمایش سوییچر:', 'Display Style:' ) ); ?></label>
+											<select name="ntv_settings[lang_switcher_style]" id="ntv-lang-switcher-style" class="regular-text">
+												<option value="code" <?php selected( $ls_style, 'code' ); ?>><?php echo esc_html( self::ui_t( 'کد دوحرفی زبان (FA / EN / AR)', '2-Letter Code (FA / EN / AR)' ) ); ?></option>
+												<option value="globe" <?php selected( $ls_style, 'globe' ); ?>><?php echo esc_html( self::ui_t( 'آیکون کره زمین (Globe Icon)', 'Globe Icon' ) ); ?></option>
+												<option value="flag" <?php selected( $ls_style, 'flag' ); ?>><?php echo esc_html( self::ui_t( 'پرچم کشورها (Country Flags)', 'Country Flags' ) ); ?></option>
+											</select>
+										</div>
+
+										<div class="ntv-field-group" id="ntv-lang-globe-icon-wrap" style="<?php echo 'globe' === $ls_style ? '' : 'display:none;'; ?>">
+											<label for="ntv-lang-globe-icon"><?php echo esc_html( self::ui_t( 'نوع آیکون کره زمین:', 'Globe Icon Variant:' ) ); ?></label>
+											<select name="ntv_settings[lang_switcher_globe_icon]" id="ntv-lang-globe-icon" class="regular-text">
+												<option value="globe" <?php selected( $ls_globe_icon, 'globe' ); ?>><?php echo esc_html( self::ui_t( 'کره زمین کلاسیک (globe)', 'Classic Globe (globe)' ) ); ?></option>
+												<option value="languages" <?php selected( $ls_globe_icon, 'languages' ); ?>><?php echo esc_html( self::ui_t( 'آیکون ترجمه A/文 (languages)', 'Translate A/文 (languages)' ) ); ?></option>
+												<option value="globe-2" <?php selected( $ls_globe_icon, 'globe-2' ); ?>><?php echo esc_html( self::ui_t( 'کره زمین مینیمال (globe-2)', 'Minimalist Globe (globe-2)' ) ); ?></option>
+											</select>
+										</div>
+									</div>
 								</div>
 							</div>
 
@@ -2030,6 +2413,47 @@ class NTV_Settings {
 									</div>
 								</div>
 
+								<!-- Per-Language PWA Install Prompt Texts (v3.0.0) -->
+								<div class="ntv-divider ntv-mt-4"></div>
+								<div class="ntv-mt-3">
+									<h4 style="margin:0 0 6px; font-size:14px; font-weight:700; color:#0F172A;"><?php echo esc_html( self::ui_t( 'متن‌های بنر نصب PWA به ازای هر زبان (اختیاری)', 'Per-Language PWA Install Prompt Texts (Optional)' ) ); ?></h4>
+									<p class="ntv-hint" style="margin-bottom:12px;"><?php echo esc_html( self::ui_t( 'در صورت خالی گذاشتن، متن‌های استاندارد فارسی یا انگلیسی به صورت خودکار بر اساس زبان فعلی کاربر نمایش داده می‌شوند.', 'Leave blank to automatically use crisp Persian or English defaults matching the active frontend language.' ) ); ?></p>
+									<?php
+									$pwa_lang_list  = ! empty( $languages ) ? $languages : array( array( 'code' => $default_lang, 'name' => strtoupper( $default_lang ), 'short_code' => strtoupper( $default_lang ), 'flag_emoji' => '🌐' ) );
+									$pwa_texts_saved = isset( $settings['pwa_texts_by_lang'] ) && is_array( $settings['pwa_texts_by_lang'] ) ? $settings['pwa_texts_by_lang'] : array();
+									?>
+									<div class="ntv-pwa-lang-grid">
+										<?php foreach ( $pwa_lang_list as $p_lang_info ) :
+											$p_code = (string) $p_lang_info['code'];
+											$p_vals = isset( $pwa_texts_saved[ $p_code ] ) && is_array( $pwa_texts_saved[ $p_code ] ) ? $pwa_texts_saved[ $p_code ] : array();
+											?>
+											<div class="ntv-pwa-lang-card">
+												<strong class="ntv-pwa-lang-heading"><?php echo esc_html( ( $p_lang_info['flag_emoji'] ?? '🌐' ) . ' ' . $p_lang_info['name'] . ' (' . $p_lang_info['short_code'] . ')' ); ?></strong>
+												<div class="ntv-grid-2 ntv-mt-2">
+													<div class="ntv-field-group">
+														<label><?php echo esc_html( self::ui_t( 'عنوان بنر نصب:', 'Prompt Title:' ) ); ?></label>
+														<input type="text" name="ntv_settings[pwa_texts_by_lang][<?php echo esc_attr( $p_code ); ?>][install_prompt_title]" value="<?php echo esc_attr( $p_vals['install_prompt_title'] ?? '' ); ?>" class="regular-text" placeholder="<?php echo esc_attr( 'fa' === $p_code ? 'نصب اپلیکیشن' : 'Install App' ); ?>">
+													</div>
+													<div class="ntv-field-group">
+														<label><?php echo esc_html( self::ui_t( 'متن دکمه نصب:', 'Install Button Label:' ) ); ?></label>
+														<input type="text" name="ntv_settings[pwa_texts_by_lang][<?php echo esc_attr( $p_code ); ?>][install_btn_label]" value="<?php echo esc_attr( $p_vals['install_btn_label'] ?? '' ); ?>" class="regular-text" placeholder="<?php echo esc_attr( 'fa' === $p_code ? 'نصب اپلیکیشن' : 'Install App' ); ?>">
+													</div>
+												</div>
+												<div class="ntv-grid-2">
+													<div class="ntv-field-group">
+														<label><?php echo esc_html( self::ui_t( 'توضیحات بنر نصب:', 'Prompt Description:' ) ); ?></label>
+														<input type="text" name="ntv_settings[pwa_texts_by_lang][<?php echo esc_attr( $p_code ); ?>][install_prompt_desc]" value="<?php echo esc_attr( $p_vals['install_prompt_desc'] ?? '' ); ?>" class="regular-text" placeholder="<?php echo esc_attr( 'fa' === $p_code ? 'برای دسترسی سریع‌تر این اپلیکیشن را نصب کنید.' : 'Install this app on your home screen for faster access.' ); ?>">
+													</div>
+													<div class="ntv-field-group">
+														<label><?php echo esc_html( self::ui_t( 'متن دکمه رد کردن:', 'Dismiss Button Label:' ) ); ?></label>
+														<input type="text" name="ntv_settings[pwa_texts_by_lang][<?php echo esc_attr( $p_code ); ?>][dismiss_btn_label]" value="<?php echo esc_attr( $p_vals['dismiss_btn_label'] ?? '' ); ?>" class="regular-text" placeholder="<?php echo esc_attr( 'fa' === $p_code ? 'بعداً' : 'Later' ); ?>">
+													</div>
+												</div>
+											</div>
+										<?php endforeach; ?>
+									</div>
+								</div>
+
 								<!-- PWA Custom Style Toggle & Controls -->
 								<div class="ntv-divider ntv-mt-4"></div>
 								<label class="ntv-switch-label ntv-mt-3">
@@ -2195,11 +2619,11 @@ class NTV_Settings {
 					<div class="ntv-form-footer-sticky ntv-save-bar">
 						<div class="ntv-footer-sticky-info">
 							<span class="dashicons dashicons-saved"></span>
-							<span class="ntv-save-status-hint"><?php esc_html_e( 'تغییرات شما پس از ذخیره، فوراً در پیش‌نمایش زنده و سایت اعمال خواهند شد.', 'nativly' ); ?></span>
+							<span class="ntv-save-status-hint"><?php echo esc_html( self::ui_t( 'تغییرات شما پس از ذخیره، فوراً در پیش‌نمایش زنده و سایت اعمال خواهند شد.', 'Changes apply immediately to the live preview and frontend after saving.' ) ); ?></span>
 						</div>
 						<button type="submit" id="ntv-save-settings-btn" class="button button-primary ntv-btn-primary button-hero ntv-save-submit-btn ntv-save-btn">
 							<span class="dashicons dashicons-saved"></span>
-							<?php esc_html_e( 'ذخیره تغییرات', 'nativly' ); ?>
+							<?php echo esc_html( self::ui_t( 'ذخیره تغییرات', 'Save Changes' ) ); ?>
 						</button>
 					</div>
 				</form>
@@ -2299,11 +2723,12 @@ class NTV_Settings {
 	/**
 	 * Render a single regular menu item repeater row.
 	 *
-	 * @param int|string $idx  Row index.
-	 * @param array      $item Item data.
+	 * @param int|string $idx          Row index.
+	 * @param array      $item         Item data.
+	 * @param string     $field_prefix Form field array prefix (e.g. 'ntv_settings[menu_items]' or 'ntv_settings[nav_items_by_lang][en]').
 	 * @return void
 	 */
-	public function render_menu_item_row( $idx, $item ) {
+	public function render_menu_item_row( $idx, $item, $field_prefix = 'ntv_settings[menu_items]' ) {
 		$item_id    = ! empty( $item['id'] ) ? $item['id'] : 'ntv-item-' . $idx;
 		$title      = ! empty( $item['title'] ) ? $item['title'] : '';
 		$url        = ! empty( $item['url'] ) ? $item['url'] : '';
@@ -2314,6 +2739,7 @@ class NTV_Settings {
 		$badge_text = ! empty( $item['badge_text'] ) ? $item['badge_text'] : '';
 		$visibility = ! empty( $item['visibility'] ) ? $item['visibility'] : 'all';
 		$roles      = ! empty( $item['roles'] ) && is_array( $item['roles'] ) ? $item['roles'] : array();
+		$name_base  = $field_prefix . '[' . $idx . ']';
 
 		$svg_markup = ( 'custom' === $icon_type && ! empty( $custom_svg ) )
 			? NTV_Icons::get_icon_svg( $custom_svg )
@@ -2334,59 +2760,59 @@ class NTV_Settings {
 						<?php echo $svg_markup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					</span>
 				</button>
-				<input type="hidden" name="ntv_settings[menu_items][<?php echo esc_attr( (string) $idx ); ?>][icon]" class="ntv-item-icon-input" value="<?php echo esc_attr( $icon ); ?>">
-				<input type="hidden" name="ntv_settings[menu_items][<?php echo esc_attr( (string) $idx ); ?>][icon_type]" class="ntv-item-icon-type-input" value="<?php echo esc_attr( $icon_type ); ?>">
-				<input type="hidden" name="ntv_settings[menu_items][<?php echo esc_attr( (string) $idx ); ?>][custom_svg]" class="ntv-item-custom-svg-input" value="<?php echo esc_attr( $custom_svg ); ?>">
-				<input type="hidden" name="ntv_settings[menu_items][<?php echo esc_attr( (string) $idx ); ?>][id]" value="<?php echo esc_attr( $item_id ); ?>">
+				<input type="hidden" name="<?php echo esc_attr( $name_base ); ?>[icon]" class="ntv-item-icon-input" value="<?php echo esc_attr( $icon ); ?>">
+				<input type="hidden" name="<?php echo esc_attr( $name_base ); ?>[icon_type]" class="ntv-item-icon-type-input" value="<?php echo esc_attr( $icon_type ); ?>">
+				<input type="hidden" name="<?php echo esc_attr( $name_base ); ?>[custom_svg]" class="ntv-item-custom-svg-input" value="<?php echo esc_attr( $custom_svg ); ?>">
+				<input type="hidden" name="<?php echo esc_attr( $name_base ); ?>[id]" value="<?php echo esc_attr( $item_id ); ?>">
 			</div>
 
 			<div class="ntv-row-fields">
 				<div class="ntv-row-main-inputs">
-					<input type="text" name="ntv_settings[menu_items][<?php echo esc_attr( (string) $idx ); ?>][title]" class="regular-text ntv-item-title-input" value="<?php echo esc_attr( $title ); ?>" placeholder="<?php esc_attr_e( 'عنوان آیتم (مثلاً: فروشگاه)', 'nativly' ); ?>" required>
-					<input type="url" name="ntv_settings[menu_items][<?php echo esc_attr( (string) $idx ); ?>][url]" class="regular-text ntv-item-url-input" value="<?php echo esc_attr( $url ); ?>" placeholder="<?php esc_attr_e( 'لینک مقصد (مثلاً: /shop)', 'nativly' ); ?>" required>
+					<input type="text" name="<?php echo esc_attr( $name_base ); ?>[title]" class="regular-text ntv-item-title-input" value="<?php echo esc_attr( $title ); ?>" placeholder="<?php echo esc_attr( self::ui_t( 'عنوان آیتم (مثلاً: فروشگاه)', 'Item Title (e.g. Shop)' ) ); ?>" required>
+					<input type="url" name="<?php echo esc_attr( $name_base ); ?>[url]" class="regular-text ntv-item-url-input" value="<?php echo esc_attr( $url ); ?>" placeholder="<?php echo esc_attr( self::ui_t( 'لینک مقصد (مثلاً: /shop)', 'Target URL (e.g. /shop)' ) ); ?>" required>
 				</div>
 
 				<div class="ntv-row-options-toggle">
 					<button type="button" class="ntv-toggle-options-btn">
-						<span class="dashicons dashicons-arrow-down-alt2"></span> <?php esc_html_e( 'گزینه‌های پیشرفته (نشان، آیکون سفارشی و دسترسی)', 'nativly' ); ?>
+						<span class="dashicons dashicons-arrow-down-alt2"></span> <?php echo esc_html( self::ui_t( 'گزینه‌های پیشرفته (نشان، آیکون سفارشی و دسترسی)', 'Advanced Options (Badge, Custom Icon & Access)' ) ); ?>
 					</button>
 				</div>
 
 				<div class="ntv-row-extra-options" style="display:none;">
 					<div class="ntv-grid-2">
 						<div class="ntv-field-group">
-							<label><?php esc_html_e( 'نوع نشان (Badge):', 'nativly' ); ?></label>
-							<select name="ntv_settings[menu_items][<?php echo esc_attr( (string) $idx ); ?>][badge_type]" class="ntv-item-badge-type-select">
-								<option value="none" <?php selected( $badge_type, 'none' ); ?>><?php esc_html_e( 'بدون نشان', 'nativly' ); ?></option>
-								<option value="wc_cart_count" <?php selected( $badge_type, 'wc_cart_count' ); ?>><?php esc_html_e( 'تعداد سبد خرید ووکامرس (همگام زنده)', 'nativly' ); ?></option>
-								<option value="custom" <?php selected( $badge_type, 'custom' ); ?>><?php esc_html_e( 'متن یا عدد سفارشی', 'nativly' ); ?></option>
+							<label><?php echo esc_html( self::ui_t( 'نوع نشان (Badge):', 'Badge Type:' ) ); ?></label>
+							<select name="<?php echo esc_attr( $name_base ); ?>[badge_type]" class="ntv-item-badge-type-select">
+								<option value="none" <?php selected( $badge_type, 'none' ); ?>><?php echo esc_html( self::ui_t( 'بدون نشان', 'None' ) ); ?></option>
+								<option value="wc_cart_count" <?php selected( $badge_type, 'wc_cart_count' ); ?>><?php echo esc_html( self::ui_t( 'تعداد سبد خرید ووکامرس (همگام زنده)', 'WooCommerce Cart Count (Live)' ) ); ?></option>
+								<option value="custom" <?php selected( $badge_type, 'custom' ); ?>><?php echo esc_html( self::ui_t( 'متن یا عدد سفارشی', 'Custom Text / Number' ) ); ?></option>
 							</select>
 						</div>
 
 						<div class="ntv-field-group ntv-custom-badge-text-wrap" style="<?php echo 'custom' === $badge_type ? '' : 'display:none;'; ?>">
-							<label><?php esc_html_e( 'متن نشان:', 'nativly' ); ?></label>
-							<input type="text" name="ntv_settings[menu_items][<?php echo esc_attr( (string) $idx ); ?>][badge_text]" class="ntv-item-badge-text-input" value="<?php echo esc_attr( $badge_text ); ?>" placeholder="<?php esc_attr_e( 'مثال: جدید یا 5', 'nativly' ); ?>">
+							<label><?php echo esc_html( self::ui_t( 'متن نشان:', 'Badge Text:' ) ); ?></label>
+							<input type="text" name="<?php echo esc_attr( $name_base ); ?>[badge_text]" class="ntv-item-badge-text-input" value="<?php echo esc_attr( $badge_text ); ?>" placeholder="<?php echo esc_attr( self::ui_t( 'مثال: جدید یا 5', 'e.g. New or 5' ) ); ?>">
 						</div>
 					</div>
 
 					<div class="ntv-field-group ntv-mt-2">
-						<label><?php esc_html_e( 'کد SVG سفارشی (جایگزین آیکون‌های پیش‌فرض):', 'nativly' ); ?></label>
-						<textarea name="ntv_settings[menu_items][<?php echo esc_attr( (string) $idx ); ?>][custom_svg]" class="large-text ntv-item-custom-svg-textarea" rows="2" placeholder="<svg viewBox='0 0 24 24'>...</svg>"><?php echo esc_textarea( $custom_svg ); ?></textarea>
+						<label><?php echo esc_html( self::ui_t( 'کد SVG سفارشی (جایگزین آیکون‌های پیش‌فرض):', 'Custom SVG Code (overrides default icon):' ) ); ?></label>
+						<textarea name="<?php echo esc_attr( $name_base ); ?>[custom_svg]" class="large-text ntv-item-custom-svg-textarea" rows="2" placeholder="<svg viewBox='0 0 24 24'>...</svg>"><?php echo esc_textarea( $custom_svg ); ?></textarea>
 					</div>
 
 					<div class="ntv-field-group ntv-mt-2">
-						<label><?php esc_html_e( 'سطح دسترسی نمایش:', 'nativly' ); ?></label>
-						<select name="ntv_settings[menu_items][<?php echo esc_attr( (string) $idx ); ?>][visibility]" class="ntv-item-visibility-select">
-							<option value="all" <?php selected( $visibility, 'all' ); ?>><?php esc_html_e( 'نمایش برای همه کاربران', 'nativly' ); ?></option>
-							<option value="logged_in" <?php selected( $visibility, 'logged_in' ); ?>><?php esc_html_e( 'فقط کاربران وارد شده', 'nativly' ); ?></option>
-							<option value="guests" <?php selected( $visibility, 'guests' ); ?>><?php esc_html_e( 'فقط کاربران مهمان', 'nativly' ); ?></option>
+						<label><?php echo esc_html( self::ui_t( 'سطح دسترسی نمایش:', 'Visibility:' ) ); ?></label>
+						<select name="<?php echo esc_attr( $name_base ); ?>[visibility]" class="ntv-item-visibility-select">
+							<option value="all" <?php selected( $visibility, 'all' ); ?>><?php echo esc_html( self::ui_t( 'نمایش برای همه کاربران', 'All Users' ) ); ?></option>
+							<option value="logged_in" <?php selected( $visibility, 'logged_in' ); ?>><?php echo esc_html( self::ui_t( 'فقط کاربران وارد شده', 'Logged-in Users Only' ) ); ?></option>
+							<option value="guests" <?php selected( $visibility, 'guests' ); ?>><?php echo esc_html( self::ui_t( 'فقط کاربران مهمان', 'Guests Only' ) ); ?></option>
 						</select>
 					</div>
 				</div>
 			</div>
 
 			<div class="ntv-row-actions">
-				<button type="button" class="ntv-delete-item-btn" title="<?php esc_attr_e( 'حذف آیتم', 'nativly' ); ?>">
+				<button type="button" class="ntv-delete-item-btn" title="<?php echo esc_attr( self::ui_t( 'حذف آیتم', 'Delete Item' ) ); ?>">
 					<span class="dashicons dashicons-trash"></span>
 				</button>
 			</div>

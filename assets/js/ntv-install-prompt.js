@@ -89,7 +89,7 @@
       return;
     }
 
-    const versionKey = (config.cacheVersion || '2.3.1').toString().replace(/[^a-zA-Z0-9_.-]/g, '_');
+    const versionKey = (config.cacheVersion || '3.0.0').toString().replace(/[^a-zA-Z0-9_.-]/g, '_');
     const storageKeyDismissed = 'ntv_pwa_dismissed_' + versionKey;
     const dismissedAt = parseInt(localStorage.getItem(storageKeyDismissed) || '0', 10);
     if (dismissedAt) {
@@ -190,10 +190,10 @@
     setTimeout(function () {
       if (!installCard) return;
 
-      // If deferredPrompt did not fire or device is iOS, show friendly instructions on banner
+      // If deferredPrompt did not fire or device is iOS, keep localized subtitle text
       if (!deferredPrompt || isIosSafari()) {
-        if (installDesc) {
-          installDesc.textContent = 'برای دسترسی سریع‌تر و تجربه روان‌تر، این اپلیکیشن را به صفحه اصلی خود اضافه کنید.';
+        if (installDesc && config.i18n && config.i18n.installSubtitle) {
+          installDesc.textContent = config.i18n.installSubtitle;
         }
       }
 

@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
-"Project-Id-Version: Nativly 2.3.1\n"
+"Project-Id-Version: Nativly 3.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/arsalanjz/nativly/issues\n"
 "Last-Translator: Arsalan Jabarzare <arsalanjz@gmail.com>\n"
 "Language-Team: Persian, English\n"
@@ -683,6 +683,83 @@ msgstr ""
 #: includes/class-ntv-icons.php:105
 msgid "افتخارات / درباره ما"
 msgstr ""
+
+#: includes/class-ntv-icons.php:133
+msgid "زبان / کره زمین"
+msgstr ""
+
+#: includes/class-ntv-icons.php:137
+msgid "تغییر زبان / ترجمه"
+msgstr ""
+
+#: includes/class-ntv-icons.php:141
+msgid "کره زمین مینیمال"
+msgstr ""
+
+#: includes/class-ntv-diagnostics.php:465
+msgid "وضعیت چندزبانه‌سازی (Multilingual / i18n)"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1360
+msgid "تنظیمات سوییچر تغییر زبان (Language Switcher)"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1365
+msgid "فعال‌سازی سوییچر زبان"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1372
+msgid "حالت دوزبانه دستی (بدون نیاز به WPML یا Polylang)"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1335
+msgid "همگام‌سازی خودکار از زبان اصلی"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1335
+msgid "Auto-Sync from Primary Language"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1165
+msgid "Navbar Items"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1166
+msgid "Glass Styling"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1167
+msgid "Theme & Native Feel"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1168
+msgid "App & PWA"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1169
+msgid "Tools & Cache"
+msgstr ""
+
+#: includes/class-ntv-settings.php:1170
+msgid "Diagnostics"
+msgstr ""
+
+#: includes/class-ntv-settings.php:2050
+msgid "Save Changes"
+msgstr ""
+
+#: includes/class-ntv-pwa.php:668
+msgid "Install this app on your home screen for faster access and a native experience."
+msgstr ""
+
+#: includes/class-ntv-pwa.php:669
+msgid "Install App"
+msgstr ""
+
+#: includes/class-ntv-pwa.php:670
+msgid "Later"
+msgstr ""
+
 
 
 

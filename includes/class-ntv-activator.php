@@ -100,7 +100,7 @@ class NTV_Activator {
 		$home_url   = function_exists( 'home_url' ) ? home_url( '/' ) : '/';
 
 		self::$defaults = array(
-			'_version'                  => defined( 'NTV_VERSION' ) ? NTV_VERSION : '2.3.1',
+			'_version'                  => defined( 'NTV_VERSION' ) ? NTV_VERSION : '3.0.0',
 
 			// Navigation items source: 'custom' or 'wp_menu'.
 			'menu_source'               => 'custom',
@@ -175,6 +175,23 @@ class NTV_Activator {
 			'more_menu_title'           => __( 'More', 'nativly' ),
 			'more_menu_icon'            => 'grid',
 			'more_menu_items'           => array(),
+
+			// Multilingual Engine & Language Switcher (v3.0.0).
+			'nav_items_by_lang'          => array(),
+			'lang_switcher_enable'       => 0,
+			'lang_switcher_placement'    => 'floating',
+			'lang_switcher_floating_pos' => 'top-right',
+			'lang_switcher_style'        => 'code',
+			'lang_switcher_globe_icon'   => 'globe',
+			'manual_multilingual_enable' => 0,
+			'manual_primary_code'        => 'fa',
+			'manual_primary_label'       => 'فارسی',
+			'manual_primary_dir'         => 'rtl',
+			'manual_secondary_code'      => 'en',
+			'manual_secondary_label'     => 'English',
+			'manual_secondary_dir'       => 'ltr',
+			'manual_secondary_prefix'    => '/en/',
+			'pwa_texts_by_lang'          => array(),
 
 			// Style & Glassmorphic Appearance.
 			'style_preset'              => 'frosted_dark',

@@ -614,6 +614,76 @@ function pruneCache(cache, maxItems) {
 	}
 
 	/**
+	 * Resolve localized PWA install prompt and iOS guide texts for the active language.
+	 *
+	 * Uses custom per-language overrides in `pwa_texts_by_lang[ $lang ]` if configured,
+	 * otherwise returns crisp Persian (for `fa`) or English (for non-Persian languages) defaults.
+	 *
+	 * @param array<string,mixed> $settings Plugin settings.
+	 * @return array<string,string>
+	 */
+	public static function get_localized_pwa_texts( array $settings = array() ) {
+		if ( empty( $settings ) ) {
+			$settings = NTV_Core::get_settings();
+		}
+
+		$current_lang = class_exists( 'NTV_I18n' ) ? NTV_I18n::get_current_language() : strtolower( substr( get_locale(), 0, 2 ) );
+		$is_fa        = ( 'fa' === $current_lang );
+		$site_title   = get_bloginfo( 'name' );
+		$app_name     = ! empty( $settings['app_name'] ) ? (string) $settings['app_name'] : $site_title;
+
+		$custom_all = isset( $settings['pwa_texts_by_lang'] ) && is_array( $settings['pwa_texts_by_lang'] ) ? $settings['pwa_texts_by_lang'] : array();
+		$custom     = isset( $custom_all[ $current_lang ] ) && is_array( $custom_all[ $current_lang ] ) ? $custom_all[ $current_lang ] : array();
+
+		if ( $is_fa ) {
+			$defaults = array(
+				'title'           => $app_name,
+				'desc'            => __( 'برای دسترسی سریع‌تر و تجربه بومی، این اپلیکیشن را نصب کنید.', 'nativly' ),
+				'install_btn'     => __( 'نصب اپلیکیشن', 'nativly' ),
+				'dismiss_btn'     => __( 'بعداً', 'nativly' ),
+				'close_label'     => __( 'بستن', 'nativly' ),
+				'update_avail'    => __( 'نسخه جدید آماده است — بروزرسانی', 'nativly' ),
+				'ios_subtitle'    => __( 'راهنمای نصب وب‌اپلیکیشن', 'nativly' ),
+				'ios_step_1_num'  => '۱',
+				'ios_step_1'      => __( 'از منوی مرورگر یا دکمه اشتراک‌گذاری (Share) را لمس کنید:', 'nativly' ),
+				'ios_step_2_num'  => '۲',
+				'ios_step_2'      => __( 'به پایین اسکرول کرده و گزینه «افزودن به صفحه اصلی» (Add to Home Screen) را انتخاب نمایید:', 'nativly' ),
+				'ios_close'       => __( 'متوجه شدم', 'nativly' ),
+			);
+		} else {
+			$defaults = array(
+				'title'           => $app_name,
+				'desc'            => __( 'Install this app on your home screen for faster access and a native experience.', 'nativly' ),
+				'install_btn'     => __( 'Install App', 'nativly' ),
+				'dismiss_btn'     => __( 'Later', 'nativly' ),
+				'close_label'     => __( 'Close', 'nativly' ),
+				'update_avail'    => __( 'New version available — Update', 'nativly' ),
+				'ios_subtitle'    => __( 'Web App Installation Guide', 'nativly' ),
+				'ios_step_1_num'  => '1',
+				'ios_step_1'      => __( 'Tap the Share button in Safari at the bottom of your screen:', 'nativly' ),
+				'ios_step_2_num'  => '2',
+				'ios_step_2'      => __( 'Scroll down and tap "Add to Home Screen":', 'nativly' ),
+				'ios_close'       => __( 'Got it', 'nativly' ),
+			);
+		}
+
+		return array(
+			'title'          => ! empty( $custom['install_prompt_title'] ) ? (string) $custom['install_prompt_title'] : $defaults['title'],
+			'desc'           => ! empty( $custom['install_prompt_desc'] ) ? (string) $custom['install_prompt_desc'] : $defaults['desc'],
+			'install_btn'    => ! empty( $custom['install_btn_label'] ) ? (string) $custom['install_btn_label'] : $defaults['install_btn'],
+			'dismiss_btn'    => ! empty( $custom['dismiss_btn_label'] ) ? (string) $custom['dismiss_btn_label'] : $defaults['dismiss_btn'],
+			'close_label'    => $defaults['close_label'],
+			'update_avail'   => $defaults['update_avail'],
+			'ios_subtitle'   => $defaults['ios_subtitle'],
+			'ios_step_1_num' => $defaults['ios_step_1_num'],
+			'ios_step_1'     => $defaults['ios_step_1'],
+			'ios_step_2_num' => $defaults['ios_step_2_num'],
+			'ios_step_2'     => $defaults['ios_step_2'],
+			'ios_close'      => $defaults['ios_close'],
+		);
+	}
+
+	/**
 	 * Enqueue PWA script and pass configuration to frontend.
 	 *
 	 * @return void
@@ -641,6 +711,9 @@ function pruneCache(cache, maxItems) {
 			$icon_url = get_site_icon_url( 192 );
 		}
 
+		$is_rtl    = class_exists( 'NTV_I18n' ) ? NTV_I18n::is_current_rtl() : is_rtl();
+		$pwa_texts = self::get_localized_pwa_texts( $settings );
+
 		wp_localize_script(
 			'ntv-install-prompt',
 			'ntvPwaData',
@@ -648,22 +721,22 @@ function pruneCache(cache, maxItems) {
 				'swUrl'             => home_url( '/ntv-sw.js' ),
 				'scope'             => self::get_scope_path(),
 				'enablePrompt'      => ! empty( $settings['enable_install_prompt'] ),
-				'appName'           => $app_name,
+				'appName'           => $pwa_texts['title'],
 				'appIcon'           => $icon_url,
 				'delaySeconds'      => isset( $settings['install_prompt_delay'] ) ? (int) $settings['install_prompt_delay'] : 3,
 				'minPageViews'      => isset( $settings['install_prompt_min_views'] ) ? (int) $settings['install_prompt_min_views'] : 2,
 				'cooldownDays'      => isset( $settings['install_prompt_cooldown_days'] ) ? (int) $settings['install_prompt_cooldown_days'] : 7,
-				'isRTL'             => is_rtl(),
+				'isRTL'             => $is_rtl,
 				'cacheVersion'      => $cache_version,
 				'i18n'              => array(
-					'updateAvailable'   => __( 'نسخه جدید آماده است — بروزرسانی', 'nativly' ),
-					'installApp'        => __( 'نصب اپلیکیشن', 'nativly' ),
-					'installSubtitle'   => __( 'برای تجربه سریع‌تر، این برنامه را روی دستگاه خود نصب کنید.', 'nativly' ),
-					'installBtn'        => __( 'نصب', 'nativly' ),
-					'dismissBtn'        => __( 'بعداً', 'nativly' ),
-					'iosInstruction1'   => __( 'دکمه اشتراک‌گذاری (Share) را در پایین صفحه لمس کنید', 'nativly' ),
-					'iosInstruction2'   => __( 'گزینه «افزودن به صفحه اصلی» (Add to Home Screen) را انتخاب کنید', 'nativly' ),
-					'iosClose'          => __( 'متوجه شدم', 'nativly' ),
+					'updateAvailable'   => $pwa_texts['update_avail'],
+					'installApp'        => $pwa_texts['install_btn'],
+					'installSubtitle'   => $pwa_texts['desc'],
+					'installBtn'        => $pwa_texts['install_btn'],
+					'dismissBtn'        => $pwa_texts['dismiss_btn'],
+					'iosInstruction1'   => $pwa_texts['ios_step_1'],
+					'iosInstruction2'   => $pwa_texts['ios_step_2'],
+					'iosClose'          => $pwa_texts['ios_close'],
 				),
 			)
 		);
@@ -680,53 +753,53 @@ function pruneCache(cache, maxItems) {
 			return;
 		}
 
-		$site_title = get_bloginfo( 'name' );
-		$app_name   = ! empty( $settings['app_name'] ) ? $settings['app_name'] : $site_title;
-		$icon_url   = ! empty( $settings['pwa_icon_192'] ) ? $settings['pwa_icon_192'] : '';
+		$icon_url = ! empty( $settings['pwa_icon_192'] ) ? $settings['pwa_icon_192'] : '';
 		if ( empty( $icon_url ) && function_exists( 'get_site_icon_url' ) ) {
 			$icon_url = get_site_icon_url( 192 );
 		}
 
-		$dir_attr = is_rtl() ? 'rtl' : 'ltr';
+		$is_rtl    = class_exists( 'NTV_I18n' ) ? NTV_I18n::is_current_rtl() : is_rtl();
+		$dir_attr  = $is_rtl ? 'rtl' : 'ltr';
+		$pwa_texts = self::get_localized_pwa_texts( $settings );
 		?>
 		<!-- Nativly PWA Install Prompt Shell -->
 		<div id="ntv-pwa-toast-container" class="ntv-pwa-container" dir="<?php echo esc_attr( $dir_attr ); ?>">
 			<!-- Android / Chromium / Mobile Install Card -->
-			<div id="ntv-install-prompt-banner" class="ntv-glass-install-card ntv-install-prompt-banner ntv-install-card" style="display: none;" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ntv-install-title">
-				<button id="ntv-install-close-x" class="ntv-install-close-x" type="button" aria-label="<?php esc_attr_e( 'بستن', 'nativly' ); ?>">&times;</button>
+			<div id="ntv-install-prompt-banner" class="ntv-glass-install-card ntv-install-prompt-banner ntv-install-card" dir="<?php echo esc_attr( $dir_attr ); ?>" style="display: none;" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ntv-install-title">
+				<button id="ntv-install-close-x" class="ntv-install-close-x" type="button" aria-label="<?php echo esc_attr( $pwa_texts['close_label'] ); ?>">&times;</button>
 				<div class="ntv-install-header">
 					<?php if ( ! empty( $icon_url ) ) : ?>
-						<img src="<?php echo esc_url( $icon_url ); ?>" alt="<?php echo esc_attr( $app_name ); ?>" class="ntv-install-app-icon" width="48" height="48">
+						<img src="<?php echo esc_url( $icon_url ); ?>" alt="<?php echo esc_attr( $pwa_texts['title'] ); ?>" class="ntv-install-app-icon" width="48" height="48">
 					<?php endif; ?>
 					<div class="ntv-install-info ntv-install-text">
-						<h3 id="ntv-install-title" class="ntv-install-title"><?php echo esc_html( $app_name ); ?></h3>
-						<p id="ntv-install-desc" class="ntv-install-desc"><?php esc_html_e( 'برای دسترسی سریع‌تر و تجربه بومی، این اپلیکیشن را نصب کنید.', 'nativly' ); ?></p>
+						<h3 id="ntv-install-title" class="ntv-install-title"><?php echo esc_html( $pwa_texts['title'] ); ?></h3>
+						<p id="ntv-install-desc" class="ntv-install-desc"><?php echo esc_html( $pwa_texts['desc'] ); ?></p>
 					</div>
 				</div>
 				<div class="ntv-install-actions">
-					<button id="ntv-install-dismiss-btn" class="ntv-btn-secondary ntv-install-btn-secondary" type="button"><?php esc_html_e( 'بعداً', 'nativly' ); ?></button>
-					<button id="ntv-install-confirm-btn" class="ntv-btn-primary ntv-install-btn-primary" type="button"><?php esc_html_e( 'نصب اپلیکیشن', 'nativly' ); ?></button>
+					<button id="ntv-install-dismiss-btn" class="ntv-btn-secondary ntv-install-btn-secondary" type="button"><?php echo esc_html( $pwa_texts['dismiss_btn'] ); ?></button>
+					<button id="ntv-install-confirm-btn" class="ntv-btn-primary ntv-install-btn-primary" type="button"><?php echo esc_html( $pwa_texts['install_btn'] ); ?></button>
 				</div>
 			</div>
 
 			<!-- iOS Safari "Add to Home Screen" Visual Modal -->
-			<div id="ntv-ios-guide-modal" class="ntv-ios-backdrop ntv-ios-guide-modal" style="display: none;" aria-hidden="true">
-				<div id="ntv-ios-modal" class="ntv-glass-ios-modal ntv-ios-modal-card" role="dialog" aria-modal="true">
-					<button class="ntv-modal-close ntv-install-close-x" type="button" aria-label="<?php esc_attr_e( 'بستن', 'nativly' ); ?>">&times;</button>
+			<div id="ntv-ios-guide-modal" class="ntv-ios-backdrop ntv-ios-guide-modal" dir="<?php echo esc_attr( $dir_attr ); ?>" style="display: none;" aria-hidden="true">
+				<div id="ntv-ios-modal" class="ntv-glass-ios-modal ntv-ios-modal-card" dir="<?php echo esc_attr( $dir_attr ); ?>" role="dialog" aria-modal="true">
+					<button class="ntv-modal-close ntv-install-close-x" type="button" aria-label="<?php echo esc_attr( $pwa_texts['close_label'] ); ?>">&times;</button>
 					<div class="ntv-ios-header">
 						<?php if ( ! empty( $icon_url ) ) : ?>
-							<img src="<?php echo esc_url( $icon_url ); ?>" alt="<?php echo esc_attr( $app_name ); ?>" class="ntv-ios-app-icon" width="56" height="56">
+							<img src="<?php echo esc_url( $icon_url ); ?>" alt="<?php echo esc_attr( $pwa_texts['title'] ); ?>" class="ntv-ios-app-icon" width="56" height="56">
 						<?php endif; ?>
 						<div>
-							<h3 class="ntv-ios-title"><?php echo esc_html( $app_name ); ?></h3>
-							<p class="ntv-ios-subtitle"><?php esc_html_e( 'راهنمای نصب وب‌اپلیکیشن', 'nativly' ); ?></p>
+							<h3 class="ntv-ios-title"><?php echo esc_html( $pwa_texts['title'] ); ?></h3>
+							<p class="ntv-ios-subtitle"><?php echo esc_html( $pwa_texts['ios_subtitle'] ); ?></p>
 						</div>
 					</div>
 					<div class="ntv-ios-steps">
 						<div class="ntv-ios-step">
-							<span class="ntv-step-num">۱</span>
+							<span class="ntv-step-num"><?php echo esc_html( $pwa_texts['ios_step_1_num'] ); ?></span>
 							<div class="ntv-step-content">
-								<span><?php esc_html_e( 'از منوی مرورگر یا دکمه اشتراک‌گذاری (Share) را لمس کنید:', 'nativly' ); ?></span>
+								<span><?php echo esc_html( $pwa_texts['ios_step_1'] ); ?></span>
 								<svg class="ntv-share-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 									<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path>
 									<polyline points="16 6 12 2 8 6"></polyline>
@@ -735,9 +808,9 @@ function pruneCache(cache, maxItems) {
 							</div>
 						</div>
 						<div class="ntv-ios-step">
-							<span class="ntv-step-num">۲</span>
+							<span class="ntv-step-num"><?php echo esc_html( $pwa_texts['ios_step_2_num'] ); ?></span>
 							<div class="ntv-step-content">
-								<span><?php esc_html_e( 'به پایین اسکرول کرده و گزینه «افزودن به صفحه اصلی» (Add to Home Screen) را انتخاب نمایید:', 'nativly' ); ?></span>
+								<span><?php echo esc_html( $pwa_texts['ios_step_2'] ); ?></span>
 								<div class="ntv-add-badge">
 									<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
 										<rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
@@ -749,7 +822,7 @@ function pruneCache(cache, maxItems) {
 							</div>
 						</div>
 					</div>
-					<button id="ntv-ios-close-btn" class="ntv-btn-primary ntv-btn-block ntv-ios-got-it-btn ntv-ios-got-it" type="button"><?php esc_html_e( 'متوجه شدم', 'nativly' ); ?></button>
+					<button id="ntv-ios-close-btn" class="ntv-btn-primary ntv-btn-block ntv-ios-got-it-btn ntv-ios-got-it" type="button"><?php echo esc_html( $pwa_texts['ios_close'] ); ?></button>
 				</div>
 			</div>
 		</div>
