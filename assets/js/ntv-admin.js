@@ -98,6 +98,7 @@
     initTabs();
     initAdminLangToggle();
     initMultilingualControls();
+    initAppTopBarControls();
     initColorPickers();
     initSliders();
     initTypographyControl();
@@ -328,6 +329,95 @@
       } else {
         $('#ntv-lang-globe-icon-wrap').slideUp(150);
       }
+    });
+  }
+
+  /**
+   * Mobile App Top Bar Controls (v3.1.0): 4 Styles, 4-Corner Linked/Unlinked Radius & Dual Logo Uploader
+   */
+  function initAppTopBarControls() {
+    $('#ntv-top-bar-enable').on('change', function () {
+      if ($(this).is(':checked')) {
+        $('#ntv-top-bar-settings-wrap').slideDown(180);
+      } else {
+        $('#ntv-top-bar-settings-wrap').slideUp(180);
+      }
+    });
+
+    function syncTopBarStyleVisibility() {
+      const style = $('#ntv-top-bar-style').val() || 'full_width';
+      const isLogoOnly = (style === 'logo_only');
+      const isMorph = (style === 'scroll_morph');
+
+      $('#ntv-top-bar-radius-wrap').toggle(!isLogoOnly);
+      $('#ntv-top-bar-bg-row').toggle(!isLogoOnly);
+      $('#ntv-top-bar-blur-row').toggle(!isLogoOnly);
+
+      $('#ntv-top-bar-morph-options').toggle(isMorph);
+      $('#ntv-top-bar-scrolled-logo-wrap').toggle(isMorph);
+      $('#ntv-top-bar-scrolled-bg-row').toggle(isMorph);
+      $('#ntv-top-bar-scrolled-icon-row').toggle(isMorph);
+      $('#ntv-top-bar-behavior-wrap').toggle(!isMorph);
+    }
+
+    $('#ntv-top-bar-style').on('change', syncTopBarStyleVisibility);
+    syncTopBarStyleVisibility();
+
+    $('#ntv-top-bar-logo-height').on('input change', function () {
+      $('#ntv-top-bar-logo-height-val').text($(this).val() + 'px');
+    });
+
+    $('#ntv-top-bar-blur').on('input change', function () {
+      $('#ntv-top-bar-blur-val').text($(this).val() + 'px');
+    });
+
+    // Elementor-style 4-corner border radius Link / Unlink toggle
+    $('#ntv-topbar-radius-link-btn').on('click', function (e) {
+      e.preventDefault();
+      const btn = $(this);
+      const hidden = $('#ntv-top-bar-radius-linked');
+      const nextLinked = hidden.val() !== '1';
+      hidden.val(nextLinked ? '1' : '0');
+      btn.toggleClass('is-linked', nextLinked);
+      const isEn = data.adminUiLang === 'en';
+      btn.find('span:last').text(nextLinked ? (isEn ? 'Linked' : 'متصل') : (isEn ? 'Unlinked' : 'جداگانه'));
+      if (nextLinked) {
+        const firstVal = $('.ntv-topbar-corner-input').first().val() || '0';
+        $('.ntv-topbar-corner-input').val(firstVal);
+      }
+    });
+
+    $('.ntv-topbar-corner-input').on('input change', function () {
+      if ($('#ntv-top-bar-radius-linked').val() === '1') {
+        const val = $(this).val();
+        $('.ntv-topbar-corner-input').not(this).val(val);
+      }
+    });
+
+    // Media Uploader for primary & scrolled logos
+    $(document).on('click', '.ntv-topbar-upload-logo-btn', function (e) {
+      e.preventDefault();
+      const targetSelector = $(this).data('target');
+      const targetInput = targetSelector ? $(targetSelector) : null;
+      if (!targetInput || !targetInput.length || typeof wp === 'undefined' || !wp.media) {
+        return;
+      }
+
+      const frame = wp.media({
+        title: data.adminUiLang === 'en' ? 'Select Mobile Top Bar Logo' : 'انتخاب لوگوی نوار بالای موبایل',
+        button: { text: data.adminUiLang === 'en' ? 'Use This Logo' : 'انتخاب این لوگو' },
+        library: { type: 'image' },
+        multiple: false
+      });
+
+      frame.on('select', function () {
+        const attachment = frame.state().get('selection').first().toJSON();
+        if (attachment && attachment.url) {
+          targetInput.val(attachment.url).trigger('change');
+        }
+      });
+
+      frame.open();
     });
   }
 
@@ -774,7 +864,7 @@
           pill_bg: 'rgba(255, 255, 255, 0.24)',
           text_color: 'rgba(255, 255, 255, 1)',
           inactive_color: 'rgba(255, 255, 255, 0.90)',
-          glass_bg: 'rgba(26, 28, 36, 0.28)',
+          glass_bg: 'rgba(28, 28, 30, 0.28)',
           glass_border: 'rgba(255, 255, 255, 0.28)',
           blurPx: 20,
           radiusPct: 100,
@@ -1542,7 +1632,7 @@
 
     let backdropVal = 'blur(' + blurPx + 'px) saturate(180%)';
     if (presetStyle === 'liquid_glass') {
-      backdropVal = 'blur(' + blurPx + 'px) saturate(210%) brightness(1.06)';
+      backdropVal = 'blur(' + blurPx + 'px) saturate(180%) brightness(1.06)';
     } else if (presetStyle === 'material_you') {
       backdropVal = 'blur(' + blurPx + 'px)';
     }

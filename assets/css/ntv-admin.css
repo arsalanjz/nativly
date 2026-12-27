@@ -1744,10 +1744,10 @@ input[type="range"].ntv-opacity-slider {
 }
 
 .ntv-phone-screen .ntv-preset-liquid_glass .ntv-glass-nav {
-  background: var(--ntv-glass-bg, rgba(26, 28, 36, 0.28)) !important;
+  background: rgba(28, 28, 30, 0.28) !important;
   border: 1px solid var(--ntv-glass-border, rgba(255, 255, 255, 0.28)) !important;
-  -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(210%) brightness(1.06) !important;
-  backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(210%) brightness(1.06) !important;
+  -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(180%) brightness(1.06) !important;
+  backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(180%) brightness(1.06) !important;
   box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.52),
               inset 0 -1px 1px rgba(255, 255, 255, 0.14),
               0 14px 36px rgba(0, 0, 0, 0.34) !important;
@@ -2178,4 +2178,73 @@ input[type="range"].ntv-opacity-slider {
   display: block;
   font-size: 13px;
   color: #0F172A;
+}
+
+/* ==========================================================================
+   Phase 21 (v3.1.0): Elementor-Style 4-Corner Border Radius Control
+   ========================================================================== */
+.ntv-topbar-radius-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.ntv-radius-link-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+}
+
+.ntv-radius-link-btn.is-linked {
+  background: #0047FF !important;
+  border-color: #0047FF !important;
+  color: #FFFFFF !important;
+}
+
+.ntv-radius-link-btn.is-linked .dashicons {
+  color: #FFFFFF !important;
+}
+
+.ntv-4corner-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+@media (max-width: 640px) {
+  .ntv-4corner-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ntv-corner-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ntv-corner-field label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #475569;
+  margin: 0;
+}
+
+.ntv-corner-field input[type="number"] {
+  width: 100%;
+  text-align: center;
+  direction: ltr;
+  font-weight: 700;
+  border-radius: 8px;
+  border: 1px solid #CBD5E1;
+  padding: 6px;
 }

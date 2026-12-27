@@ -160,12 +160,13 @@
 /* ==========================================================================
    Glassmorphic Floating Nav Bar
    ========================================================================== */
+#ntv-navbar-root #ntv-glass-navbar,
 .ntv-glass-nav {
   position: relative;
   display: inline-flex;
   align-items: center;
   pointer-events: auto;
-  background: var(--ntv-glass-bg, rgba(15, 18, 26, 0.86));
+  background: var(--ntv-glass-bg) !important;
   border: 1px solid var(--ntv-glass-border, rgba(255, 255, 255, 0.14));
   border-radius: var(--ntv-radius, 999px);
   padding: 6px;
@@ -182,13 +183,15 @@
 }
 
 /* Iconic Design System Preset Surface Treatments (True iOS 26 Apple Liquid Glass) */
+#ntv-navbar-root.ntv-preset-liquid_glass #ntv-glass-navbar,
 .ntv-preset-liquid_glass .ntv-glass-nav,
 .ntv-preset-liquid_glass .ntv-glass-bubble-popover,
-#ntv-lang-floating-switcher.ntv-preset-liquid_glass .ntv-lang-floating-btn {
-  background: var(--ntv-glass-bg, rgba(26, 28, 36, 0.28)) !important;
+#ntv-lang-floating-switcher.ntv-preset-liquid_glass .ntv-lang-floating-btn,
+.ntv-preset-liquid_glass .ntv-lang-floating {
+  background: rgba(28, 28, 30, 0.28) !important;
   border: 1px solid var(--ntv-glass-border, rgba(255, 255, 255, 0.28)) !important;
-  backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(210%) brightness(1.06) !important;
-  -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(210%) brightness(1.06) !important;
+  backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(180%) brightness(1.06) !important;
+  -webkit-backdrop-filter: blur(var(--ntv-glass-blur, 20px)) saturate(180%) brightness(1.06) !important;
   box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.52),
               inset 0 -1px 1px rgba(255, 255, 255, 0.14),
               0 14px 36px rgba(0, 0, 0, 0.34) !important;
@@ -234,6 +237,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
+  background: transparent !important;
 }
 
 /* ==========================================================================
@@ -1018,6 +1022,184 @@
 .ntv-lang-more-pill.is-current {
   background: var(--ntv-active-bg, #0066FF) !important;
   color: var(--ntv-active-text, #FFFFFF) !important;
+}
+
+/* ==========================================================================
+   Mobile App Top Bar Module (v3.1.0 — Mobile Only max-width: 768px)
+   ========================================================================== */
+@media (min-width: 769px) {
+  #ntv-app-top-bar,
+  .ntv-app-top-bar {
+    display: none !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  #ntv-app-top-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 2147483645;
+    display: grid;
+    grid-template-columns: 48px 1fr 48px;
+    align-items: center;
+    min-height: 54px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 14px 6px 14px;
+    box-sizing: border-box;
+    background: var(--ntv-topbar-bg, rgba(255, 255, 255, 0.88));
+    color: var(--ntv-topbar-icon, #111827);
+    border-radius: var(--ntv-topbar-radius, 0 0 20px 20px);
+    backdrop-filter: blur(var(--ntv-topbar-blur, 16px)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--ntv-topbar-blur, 16px)) saturate(180%);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    font-family: var(--ntv-font-family, inherit) !important;
+  }
+
+  #ntv-app-top-bar.ntv-topbar-behavior-static {
+    position: relative;
+  }
+
+  #ntv-app-top-bar.ntv-topbar-style-floating_pill {
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    left: 14px;
+    right: 14px;
+    padding: 6px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
+  }
+
+  #ntv-app-top-bar.ntv-topbar-style-logo_only {
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  #ntv-app-top-bar.ntv-topbar-style-scroll_morph {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  #ntv-app-top-bar.ntv-topbar-style-scroll_morph.is-scrolled {
+    background: var(--ntv-topbar-scrolled-bg, rgba(255, 255, 255, 0.96)) !important;
+    color: var(--ntv-topbar-scrolled-icon, #111827) !important;
+    backdrop-filter: blur(var(--ntv-topbar-blur, 16px)) saturate(180%) !important;
+    -webkit-backdrop-filter: blur(var(--ntv-topbar-blur, 16px)) saturate(180%) !important;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14) !important;
+    border-radius: var(--ntv-topbar-radius, 0 0 20px 20px) !important;
+  }
+
+  #ntv-app-top-bar.ntv-topbar-style-scroll_morph.ntv-morph-floating_pill.is-scrolled {
+    top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+    left: 14px !important;
+    right: 14px !important;
+    padding: 6px 12px !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+  }
+
+  #ntv-app-top-bar.is-hidden {
+    transform: translateY(-130%) !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  .ntv-topbar-center {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+  }
+
+  .ntv-topbar-logo-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none !important;
+    color: inherit !important;
+  }
+
+  .ntv-topbar-logo-img {
+    height: var(--ntv-topbar-logo-h, 32px);
+    width: auto;
+    max-width: 170px;
+    object-fit: contain;
+    display: block;
+    transition: opacity 0.28s ease;
+  }
+
+  .ntv-topbar-logo-scrolled {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #ntv-app-top-bar.is-scrolled.ntv-has-dual-logo .ntv-topbar-logo-primary {
+    opacity: 0;
+  }
+
+  #ntv-app-top-bar.is-scrolled.ntv-has-dual-logo .ntv-topbar-logo-scrolled {
+    opacity: 1;
+  }
+
+  .ntv-topbar-site-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: inherit;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+  }
+
+  .ntv-topbar-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .ntv-topbar-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 999px;
+    background: transparent;
+    border: none;
+    color: inherit !important;
+    cursor: pointer;
+    text-decoration: none !important;
+    padding: 0;
+    transition: background-color 0.18s ease, transform 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .ntv-topbar-action-btn:active {
+    transform: scale(0.92);
+    background: rgba(127, 127, 127, 0.14);
+  }
+
+  .ntv-topbar-action-btn svg {
+    width: 20px;
+    height: 20px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.2;
+    display: block;
+  }
 }
 
 .ntv-install-title {

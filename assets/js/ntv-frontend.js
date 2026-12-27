@@ -369,8 +369,83 @@
     // Initialize Language Switcher (2-lang instant tap & 3+-lang glass dropdown)
     initLanguageSwitcher();
 
+    // Initialize Mobile App Top Bar (scroll_morph, smart_hide, back button)
+    initAppTopBar();
+
     // Initialize WooCommerce cart count syncing if present
     initWooCommerceSync();
+  }
+
+  /**
+   * Mobile App Top Bar Controller (v3.1.0)
+   * Passive scroll listener throttled via requestAnimationFrame for 60fps morphing & smart hide.
+   */
+  function initAppTopBar() {
+    const topBar = document.getElementById('ntv-app-top-bar');
+    if (!topBar) {
+      return;
+    }
+
+    // Back button action
+    topBar.querySelectorAll('.ntv-topbar-back-btn').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        if (window.history.length > 1) {
+          window.history.back();
+        } else {
+          const logoLink = topBar.querySelector('.ntv-topbar-logo-link');
+          if (logoLink && logoLink.href) {
+            window.location.href = logoLink.href;
+          }
+        }
+      });
+    });
+
+    const styleMode = topBar.getAttribute('data-style') || 'full_width';
+    const behavior = topBar.getAttribute('data-behavior') || 'sticky';
+    const threshold = parseInt(topBar.getAttribute('data-scroll-threshold') || '60', 10) || 60;
+
+    if (styleMode !== 'scroll_morph' && behavior !== 'smart_hide') {
+      return;
+    }
+
+    let lastScrollY = window.scrollY || window.pageYOffset || 0;
+    let ticking = false;
+
+    function updateTopBarOnScroll() {
+      const currentY = window.scrollY || window.pageYOffset || 0;
+
+      if (styleMode === 'scroll_morph') {
+        if (currentY >= threshold) {
+          topBar.classList.add('is-scrolled');
+        } else {
+          topBar.classList.remove('is-scrolled');
+        }
+      }
+
+      if (behavior === 'smart_hide' && styleMode !== 'scroll_morph') {
+        if (currentY <= 24) {
+          topBar.classList.remove('is-hidden');
+        } else if (currentY > 64 && currentY - lastScrollY > 8) {
+          topBar.classList.add('is-hidden');
+        } else if (lastScrollY - currentY > 6) {
+          topBar.classList.remove('is-hidden');
+        }
+      }
+
+      lastScrollY = currentY;
+      ticking = false;
+    }
+
+    // Run once on load for mid-page reloads / anchor jumps
+    updateTopBarOnScroll();
+
+    window.addEventListener('scroll', function () {
+      if (!ticking) {
+        ticking = true;
+        window.requestAnimationFrame(updateTopBarOnScroll);
+      }
+    }, { passive: true });
   }
 
   /**

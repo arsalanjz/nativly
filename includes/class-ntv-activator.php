@@ -100,7 +100,7 @@ class NTV_Activator {
 		$home_url   = function_exists( 'home_url' ) ? home_url( '/' ) : '/';
 
 		self::$defaults = array(
-			'_version'                  => defined( 'NTV_VERSION' ) ? NTV_VERSION : '3.0.0',
+			'_version'                  => defined( 'NTV_VERSION' ) ? NTV_VERSION : '3.1.0',
 
 			// Navigation items source: 'custom' or 'wp_menu'.
 			'menu_source'               => 'custom',
@@ -232,6 +232,28 @@ class NTV_Activator {
 			'custom_header_selector'    => '',
 			// CRITICAL: default scoped to mobile (max-width: 768px).
 			'hide_header_device'        => 'mobile',
+
+			// Mobile App Top Bar Module (v3.1.0 — Mobile Only max-width: 768px).
+			'top_bar_enable'              => 0,
+			'top_bar_logo_url'            => '',
+			'top_bar_scrolled_logo_url'   => '',
+			'top_bar_logo_height'         => 32,
+			'top_bar_style'               => 'full_width',
+			'top_bar_morph_target'        => 'floating_pill',
+			'top_bar_scroll_threshold'    => 60,
+			'top_bar_scroll_behavior'     => 'sticky',
+			'top_bar_radius_tr'           => 0,
+			'top_bar_radius_tl'           => 0,
+			'top_bar_radius_bl'           => 20,
+			'top_bar_radius_br'           => 20,
+			'top_bar_radius_linked'       => 0,
+			'top_bar_bg_color'            => 'rgba(255, 255, 255, 0.88)',
+			'top_bar_scrolled_bg_color'   => 'rgba(255, 255, 255, 0.96)',
+			'top_bar_icon_color'          => '#111827',
+			'top_bar_scrolled_icon_color' => '#111827',
+			'top_bar_blur'                => 16,
+			'top_bar_left_slot'           => 'none',
+			'top_bar_right_slot'          => 'none',
 			'enable_safe_area'          => 1,
 			'enable_overscroll_none'    => 1,
 			'disable_ui_select'         => 0,

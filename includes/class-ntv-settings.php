@@ -370,7 +370,7 @@ class NTV_Settings {
 				'active_pill_bg'      => 'rgba(255, 255, 255, 0.24)',
 				'active_text_color'   => 'rgba(255, 255, 255, 1)',
 				'inactive_icon_color' => 'rgba(255, 255, 255, 0.90)',
-				'glass_bg_color'      => 'rgba(26, 28, 36, 0.28)',
+				'glass_bg_color'      => 'rgba(28, 28, 30, 0.28)',
 				'glass_border_color'  => 'rgba(255, 255, 255, 0.28)',
 				'blur_px'             => 20,
 				'radius_pct'          => 100,
@@ -1263,6 +1263,29 @@ class NTV_Settings {
 		$clean['custom_header_selector'] = sanitize_text_field( $input['custom_header_selector'] ?? '' );
 		$clean['hide_header_device']     = in_array( $input['hide_header_device'] ?? '', array( 'mobile', 'mobile_tablet', 'all' ), true ) ? $input['hide_header_device'] : 'mobile';
 
+		// Mobile App Top Bar Module (v3.1.0).
+		$clean['top_bar_enable']              = ! empty( $input['top_bar_enable'] ) ? 1 : 0;
+		$clean['top_bar_logo_url']            = ! empty( $input['top_bar_logo_url'] ) ? esc_url_raw( trim( (string) $input['top_bar_logo_url'] ) ) : '';
+		$clean['top_bar_scrolled_logo_url']   = ! empty( $input['top_bar_scrolled_logo_url'] ) ? esc_url_raw( trim( (string) $input['top_bar_scrolled_logo_url'] ) ) : '';
+		$clean['top_bar_logo_height']         = isset( $input['top_bar_logo_height'] ) ? min( 48, max( 20, absint( $input['top_bar_logo_height'] ) ) ) : 32;
+		$clean['top_bar_style']               = in_array( $input['top_bar_style'] ?? '', array( 'full_width', 'floating_pill', 'logo_only', 'scroll_morph' ), true ) ? $input['top_bar_style'] : 'full_width';
+		$clean['top_bar_morph_target']        = in_array( $input['top_bar_morph_target'] ?? '', array( 'floating_pill', 'full_width' ), true ) ? $input['top_bar_morph_target'] : 'floating_pill';
+		$clean['top_bar_scroll_threshold']    = isset( $input['top_bar_scroll_threshold'] ) ? min( 300, max( 10, absint( $input['top_bar_scroll_threshold'] ) ) ) : 60;
+		$clean['top_bar_scroll_behavior']     = in_array( $input['top_bar_scroll_behavior'] ?? '', array( 'static', 'smart_hide', 'sticky' ), true ) ? $input['top_bar_scroll_behavior'] : 'sticky';
+		$clean['top_bar_radius_tr']           = isset( $input['top_bar_radius_tr'] ) ? min( 60, max( 0, absint( $input['top_bar_radius_tr'] ) ) ) : 0;
+		$clean['top_bar_radius_tl']           = isset( $input['top_bar_radius_tl'] ) ? min( 60, max( 0, absint( $input['top_bar_radius_tl'] ) ) ) : 0;
+		$clean['top_bar_radius_bl']           = isset( $input['top_bar_radius_bl'] ) ? min( 60, max( 0, absint( $input['top_bar_radius_bl'] ) ) ) : 20;
+		$clean['top_bar_radius_br']           = isset( $input['top_bar_radius_br'] ) ? min( 60, max( 0, absint( $input['top_bar_radius_br'] ) ) ) : 20;
+		$clean['top_bar_radius_linked']       = ! empty( $input['top_bar_radius_linked'] ) ? 1 : 0;
+		$clean['top_bar_bg_color']            = self::sanitize_rgba_or_hex( $input['top_bar_bg_color'] ?? '', 'rgba(255, 255, 255, 0.88)' );
+		$clean['top_bar_scrolled_bg_color']   = self::sanitize_rgba_or_hex( $input['top_bar_scrolled_bg_color'] ?? '', 'rgba(255, 255, 255, 0.96)' );
+		$clean['top_bar_icon_color']          = self::sanitize_rgba_or_hex( $input['top_bar_icon_color'] ?? '', '#111827' );
+		$clean['top_bar_scrolled_icon_color'] = self::sanitize_rgba_or_hex( $input['top_bar_scrolled_icon_color'] ?? '', '#111827' );
+		$clean['top_bar_blur']                = isset( $input['top_bar_blur'] ) ? min( 30, max( 0, absint( $input['top_bar_blur'] ) ) ) : 16;
+		$allowed_slots                        = array( 'none', 'back_btn', 'lang_switcher', 'search_link' );
+		$clean['top_bar_left_slot']           = in_array( $input['top_bar_left_slot'] ?? '', $allowed_slots, true ) ? $input['top_bar_left_slot'] : 'none';
+		$clean['top_bar_right_slot']          = in_array( $input['top_bar_right_slot'] ?? '', $allowed_slots, true ) ? $input['top_bar_right_slot'] : 'none';
+
 		$clean['enable_safe_area']         = ! empty( $input['enable_safe_area'] ) ? 1 : 0;
 		$clean['enable_overscroll_none']   = ! empty( $input['enable_overscroll_none'] ) ? 1 : 0;
 		$clean['disable_ui_select']        = ! empty( $input['disable_ui_select'] ) ? 1 : 0;
@@ -1536,7 +1559,7 @@ class NTV_Settings {
 					</div>
 					<div>
 						<h1 class="ntv-admin-title">Nativly</h1>
-						<p class="ntv-admin-tagline"><?php echo esc_html( self::ui_t( 'تبدیل وردپرس به اپلیکیشن بومی با نوبار گسترش‌پذیر شیشه‌ای و PWA', 'Transform WordPress into a native-like PWA with an expanding glassmorphic navbar' ) ); ?> <span class="ntv-version-tag">v<?php echo esc_html( defined( 'NTV_VERSION' ) ? NTV_VERSION : '3.0.0' ); ?></span></p>
+						<p class="ntv-admin-tagline"><?php echo esc_html( self::ui_t( 'تبدیل وردپرس به اپلیکیشن بومی با نوبار گسترش‌پذیر شیشه‌ای و PWA', 'Transform WordPress into a native-like PWA with an expanding glassmorphic navbar' ) ); ?> <span class="ntv-version-tag">v<?php echo esc_html( defined( 'NTV_VERSION' ) ? NTV_VERSION : '3.1.0' ); ?></span></p>
 					</div>
 				</div>
 				<div class="ntv-header-actions">
@@ -2233,6 +2256,260 @@ class NTV_Settings {
 									<div class="ntv-field-group ntv-mt-2">
 										<label><?php esc_html_e( 'کلاس یا سلکتور اختصاصی هدر (در صورت نیاز به افزودن سلکتور اضافی):', 'nativly' ); ?></label>
 										<input type="text" name="ntv_settings[custom_header_selector]" value="<?php echo esc_attr( $settings['custom_header_selector'] ); ?>" class="large-text" placeholder=".my-custom-header, header#masthead">
+									</div>
+								</div>
+							</div>
+
+							<!-- Mobile App Top Bar Module (v3.1.0) -->
+							<?php
+							$tb_enabled        = ! empty( $settings['top_bar_enable'] );
+							$tb_style          = $settings['top_bar_style'] ?? 'full_width';
+							$tb_morph_target   = $settings['top_bar_morph_target'] ?? 'floating_pill';
+							$tb_threshold      = isset( $settings['top_bar_scroll_threshold'] ) ? (int) $settings['top_bar_scroll_threshold'] : 60;
+							$tb_behavior       = $settings['top_bar_scroll_behavior'] ?? 'sticky';
+							$tb_logo_url       = $settings['top_bar_logo_url'] ?? '';
+							$tb_scrolled_logo  = $settings['top_bar_scrolled_logo_url'] ?? '';
+							$tb_logo_height    = isset( $settings['top_bar_logo_height'] ) ? (int) $settings['top_bar_logo_height'] : 32;
+							$tb_r_tr           = isset( $settings['top_bar_radius_tr'] ) ? (int) $settings['top_bar_radius_tr'] : 0;
+							$tb_r_tl           = isset( $settings['top_bar_radius_tl'] ) ? (int) $settings['top_bar_radius_tl'] : 0;
+							$tb_r_bl           = isset( $settings['top_bar_radius_bl'] ) ? (int) $settings['top_bar_radius_bl'] : 20;
+							$tb_r_br           = isset( $settings['top_bar_radius_br'] ) ? (int) $settings['top_bar_radius_br'] : 20;
+							$tb_r_linked       = ! empty( $settings['top_bar_radius_linked'] );
+							$tb_blur           = isset( $settings['top_bar_blur'] ) ? (int) $settings['top_bar_blur'] : 16;
+							$tb_left_slot      = $settings['top_bar_left_slot'] ?? 'none';
+							$tb_right_slot     = $settings['top_bar_right_slot'] ?? 'none';
+							$tb_auto_logo_id   = function_exists( 'get_theme_mod' ) ? (int) get_theme_mod( 'custom_logo' ) : 0;
+							$tb_auto_logo_url  = $tb_auto_logo_id > 0 ? (string) wp_get_attachment_image_url( $tb_auto_logo_id, 'full' ) : '';
+							$tb_site_palette   = self::get_site_palette();
+							$tb_parsed_bg      = self::parse_color_and_opacity( $settings['top_bar_bg_color'] ?? 'rgba(255, 255, 255, 0.88)', '#FFFFFF', 88 );
+							$tb_parsed_sc_bg   = self::parse_color_and_opacity( $settings['top_bar_scrolled_bg_color'] ?? 'rgba(255, 255, 255, 0.96)', '#FFFFFF', 96 );
+							$tb_parsed_icon    = self::parse_color_and_opacity( $settings['top_bar_icon_color'] ?? '#111827', '#111827', 100 );
+							$tb_parsed_sc_icon = self::parse_color_and_opacity( $settings['top_bar_scrolled_icon_color'] ?? '#111827', '#111827', 100 );
+							$tb_is_logo_only   = ( 'logo_only' === $tb_style );
+							$tb_is_morph       = ( 'scroll_morph' === $tb_style );
+							?>
+							<div class="ntv-card ntv-mt-4">
+								<div class="ntv-card-header-flex">
+									<div>
+										<h3 class="ntv-card-title"><?php echo esc_html( self::ui_t( 'نوار بالای اپلیکیشن و لوگو (App Top Bar)', 'Mobile App Top Bar & Logo' ) ); ?></h3>
+										<p class="ntv-card-subtitle"><?php echo esc_html( self::ui_t( 'نمایش یک هدر سبک و بومی موبایل (فقط زیر 768px) با لوگوی مرکزی، حالت تغییر شکل هوشمند با اسکرول و دکمه‌های کمکی.', 'Display a sleek mobile-only top bar (max-width: 768px) with centered logo, scroll-morphing glass, and action slots.' ) ); ?></p>
+									</div>
+									<label class="ntv-switch-label">
+										<input type="checkbox" name="ntv_settings[top_bar_enable]" id="ntv-top-bar-enable" value="1" <?php checked( $tb_enabled ); ?>>
+										<span><?php echo esc_html( self::ui_t( 'فعال‌سازی نوار بالای اپلیکیشن', 'Enable App Top Bar' ) ); ?></span>
+									</label>
+								</div>
+
+								<div id="ntv-top-bar-settings-wrap" style="<?php echo $tb_enabled ? '' : 'display:none;'; ?>">
+									<!-- Top Bar Style & Scroll Behavior -->
+									<div class="ntv-grid-2 ntv-mt-2">
+										<div class="ntv-field-group">
+											<label for="ntv-top-bar-style"><?php echo esc_html( self::ui_t( 'سبک نمایش نوار بالا:', 'Top Bar Style:' ) ); ?></label>
+											<select name="ntv_settings[top_bar_style]" id="ntv-top-bar-style" class="regular-text">
+												<option value="full_width" <?php selected( $tb_style, 'full_width' ); ?>><?php echo esc_html( self::ui_t( 'نوار تمام‌عرض (Native Full-Width Top Bar)', 'Native Full-Width Top Bar' ) ); ?></option>
+												<option value="floating_pill" <?php selected( $tb_style, 'floating_pill' ); ?>><?php echo esc_html( self::ui_t( 'کپسول شناور لوگو (Floating Glass Pill)', 'Floating Glass Pill' ) ); ?></option>
+												<option value="logo_only" <?php selected( $tb_style, 'logo_only' ); ?>><?php echo esc_html( self::ui_t( 'فقط لوگو بدون پس‌زمینه (Clean Headerless Logo)', 'Clean Headerless Logo Only' ) ); ?></option>
+												<option value="scroll_morph" <?php selected( $tb_style, 'scroll_morph' ); ?>><?php echo esc_html( self::ui_t( 'دوحالته هوشمند با اسکرول (Transparent → Morph)', 'Scroll Morph (Transparent → Floating/Bar)' ) ); ?></option>
+											</select>
+										</div>
+
+										<div class="ntv-field-group" id="ntv-top-bar-behavior-wrap" style="<?php echo $tb_is_morph ? 'display:none;' : ''; ?>">
+											<label for="ntv-top-bar-scroll-behavior"><?php echo esc_html( self::ui_t( 'رفتار هنگام اسکرول:', 'Scroll Behavior:' ) ); ?></label>
+											<select name="ntv_settings[top_bar_scroll_behavior]" id="ntv-top-bar-scroll-behavior" class="regular-text">
+												<option value="static" <?php selected( $tb_behavior, 'static' ); ?>><?php echo esc_html( self::ui_t( 'ثابت در بالای صفحه (Static)', 'Static (Scrolls with page)' ) ); ?></option>
+												<option value="smart_hide" <?php selected( $tb_behavior, 'smart_hide' ); ?>><?php echo esc_html( self::ui_t( 'هوشمند با اسکرول (مخفی در پایین، ظاهر در بالا)', 'Smart Hide (Hide down, Show up)' ) ); ?></option>
+												<option value="sticky" <?php selected( $tb_behavior, 'sticky' ); ?>><?php echo esc_html( self::ui_t( 'همیشه چسبان (Always Sticky)', 'Always Sticky' ) ); ?></option>
+											</select>
+										</div>
+									</div>
+
+									<!-- Scroll Morph Options -->
+									<div id="ntv-top-bar-morph-options" class="ntv-grid-2 ntv-mt-2" style="<?php echo $tb_is_morph ? '' : 'display:none;'; ?>">
+										<div class="ntv-field-group">
+											<label for="ntv-top-bar-morph-target"><?php echo esc_html( self::ui_t( 'حالت مقصد پس از اسکرول:', 'Morphed State Target:' ) ); ?></label>
+											<select name="ntv_settings[top_bar_morph_target]" id="ntv-top-bar-morph-target" class="regular-text">
+												<option value="floating_pill" <?php selected( $tb_morph_target, 'floating_pill' ); ?>><?php echo esc_html( self::ui_t( 'کپسول شناور (Floating Pill)', 'Floating Pill' ) ); ?></option>
+												<option value="full_width" <?php selected( $tb_morph_target, 'full_width' ); ?>><?php echo esc_html( self::ui_t( 'نوار تمام‌عرض (Full-Width Bar)', 'Full-Width Bar' ) ); ?></option>
+											</select>
+										</div>
+										<div class="ntv-field-group">
+											<label for="ntv-top-bar-scroll-threshold"><?php echo esc_html( self::ui_t( 'آستانه اسکرول برای تغییر شکل (px):', 'Scroll Morph Threshold (px):' ) ); ?></label>
+											<input type="number" name="ntv_settings[top_bar_scroll_threshold]" id="ntv-top-bar-scroll-threshold" value="<?php echo esc_attr( (string) $tb_threshold ); ?>" min="10" max="300" class="small-text">
+										</div>
+									</div>
+
+									<!-- Logo Upload & Height -->
+									<div class="ntv-manual-lang-box ntv-mt-3">
+										<div class="ntv-field-group">
+											<label for="ntv-top-bar-logo-url"><?php echo esc_html( self::ui_t( 'لوگوی اصلی موبایل (اختیاری — جایگزین لوگوی خودکار سایت):', 'Primary Mobile Logo (optional — overrides auto-detected site logo):' ) ); ?></label>
+											<div class="ntv-font-upload-controls">
+												<input type="url" name="ntv_settings[top_bar_logo_url]" id="ntv-top-bar-logo-url" value="<?php echo esc_url( $tb_logo_url ); ?>" class="regular-text ntv-ltr-input" dir="ltr" placeholder="<?php echo esc_attr( $tb_auto_logo_url ?: 'https://example.com/logo.png' ); ?>">
+												<button type="button" class="button button-secondary ntv-topbar-upload-logo-btn" data-target="#ntv-top-bar-logo-url">
+													<span class="dashicons dashicons-upload"></span> <?php echo esc_html( self::ui_t( 'انتخاب لوگو', 'Select Logo' ) ); ?>
+												</button>
+											</div>
+											<?php if ( '' !== $tb_auto_logo_url && '' === $tb_logo_url ) : ?>
+												<span class="ntv-hint"><?php echo esc_html( self::ui_t( 'لوگوی سایت شما به صورت خودکار شناسایی شده است و در صورت خالی بودن این فیلد نمایش داده می‌شود.', 'Your WordPress site logo was auto-detected and will be used automatically when left blank.' ) ); ?></span>
+											<?php endif; ?>
+										</div>
+
+										<div class="ntv-field-group ntv-mt-2" id="ntv-top-bar-scrolled-logo-wrap" style="<?php echo $tb_is_morph ? '' : 'display:none;'; ?>">
+											<label for="ntv-top-bar-scrolled-logo-url"><?php echo esc_html( self::ui_t( 'لوگوی دوم پس از اسکرول (برای حالت Scroll Morph — اختیاری):', 'Secondary Scrolled Logo (Scroll Morph — optional):' ) ); ?></label>
+											<div class="ntv-font-upload-controls">
+												<input type="url" name="ntv_settings[top_bar_scrolled_logo_url]" id="ntv-top-bar-scrolled-logo-url" value="<?php echo esc_url( $tb_scrolled_logo ); ?>" class="regular-text ntv-ltr-input" dir="ltr" placeholder="https://example.com/logo-dark.png">
+												<button type="button" class="button button-secondary ntv-topbar-upload-logo-btn" data-target="#ntv-top-bar-scrolled-logo-url">
+													<span class="dashicons dashicons-upload"></span> <?php echo esc_html( self::ui_t( 'انتخاب لوگوی دوم', 'Select Scrolled Logo' ) ); ?>
+												</button>
+											</div>
+										</div>
+
+										<div class="ntv-field-group ntv-mt-2" style="margin-bottom:0;">
+											<label for="ntv-top-bar-logo-height">
+												<?php echo esc_html( self::ui_t( 'ارتفاع لوگو:', 'Logo Height:' ) ); ?>
+												<strong id="ntv-top-bar-logo-height-val"><?php echo esc_html( (string) $tb_logo_height ); ?>px</strong>
+											</label>
+											<input type="range" name="ntv_settings[top_bar_logo_height]" id="ntv-top-bar-logo-height" class="ntv-slider" min="20" max="48" step="1" value="<?php echo esc_attr( (string) $tb_logo_height ); ?>">
+										</div>
+									</div>
+
+									<!-- Individual 4-Corner Border Radius Control (Elementor-Style) -->
+									<div id="ntv-top-bar-radius-wrap" class="ntv-mt-3" style="<?php echo $tb_is_logo_only ? 'display:none;' : ''; ?>">
+										<div class="ntv-topbar-radius-header">
+											<label><strong><?php echo esc_html( self::ui_t( 'انحنای گوشه‌ها به صورت مجزا (Border Radius — px):', 'Individual 4-Corner Border Radius (px):' ) ); ?></strong></label>
+											<button type="button" id="ntv-topbar-radius-link-btn" class="button button-secondary ntv-radius-link-btn <?php echo $tb_r_linked ? 'is-linked' : ''; ?>" title="<?php echo esc_attr( self::ui_t( 'اتصال / جداسازی ۴ گوشه', 'Link / Unlink all 4 corners' ) ); ?>">
+												<span class="dashicons dashicons-admin-links"></span>
+												<span><?php echo esc_html( $tb_r_linked ? self::ui_t( 'متصل', 'Linked' ) : self::ui_t( 'جداگانه', 'Unlinked' ) ); ?></span>
+											</button>
+											<input type="hidden" name="ntv_settings[top_bar_radius_linked]" id="ntv-top-bar-radius-linked" value="<?php echo $tb_r_linked ? '1' : '0'; ?>">
+										</div>
+										<div class="ntv-4corner-grid">
+											<div class="ntv-corner-field">
+												<label for="ntv-tb-r-tl"><?php echo esc_html( self::ui_t( 'بالا-چپ (TL)', 'Top-Left' ) ); ?></label>
+												<input type="number" name="ntv_settings[top_bar_radius_tl]" id="ntv-tb-r-tl" class="ntv-topbar-corner-input" min="0" max="60" value="<?php echo esc_attr( (string) $tb_r_tl ); ?>">
+											</div>
+											<div class="ntv-corner-field">
+												<label for="ntv-tb-r-tr"><?php echo esc_html( self::ui_t( 'بالا-راست (TR)', 'Top-Right' ) ); ?></label>
+												<input type="number" name="ntv_settings[top_bar_radius_tr]" id="ntv-tb-r-tr" class="ntv-topbar-corner-input" min="0" max="60" value="<?php echo esc_attr( (string) $tb_r_tr ); ?>">
+											</div>
+											<div class="ntv-corner-field">
+												<label for="ntv-tb-r-br"><?php echo esc_html( self::ui_t( 'پایین-راست (BR)', 'Bottom-Right' ) ); ?></label>
+												<input type="number" name="ntv_settings[top_bar_radius_br]" id="ntv-tb-r-br" class="ntv-topbar-corner-input" min="0" max="60" value="<?php echo esc_attr( (string) $tb_r_br ); ?>">
+											</div>
+											<div class="ntv-corner-field">
+												<label for="ntv-tb-r-bl"><?php echo esc_html( self::ui_t( 'پایین-چپ (BL)', 'Bottom-Left' ) ); ?></label>
+												<input type="number" name="ntv_settings[top_bar_radius_bl]" id="ntv-tb-r-bl" class="ntv-topbar-corner-input" min="0" max="60" value="<?php echo esc_attr( (string) $tb_r_bl ); ?>">
+											</div>
+										</div>
+									</div>
+
+									<!-- Colors & Glass Blur Controls -->
+									<div class="ntv-color-rows-wrap ntv-mt-3">
+										<div id="ntv-top-bar-bg-row" class="ntv-color-row-inline ntv-color-with-opacity" data-target="ntv-top-bar-bg-color" style="<?php echo $tb_is_logo_only ? 'display:none;' : ''; ?>">
+											<div class="ntv-color-row-label">
+												<label><?php echo esc_html( self::ui_t( 'رنگ پس‌زمینه نوار بالا:', 'Top Bar Background:' ) ); ?></label>
+											</div>
+											<div class="ntv-color-row-controls">
+												<input type="text" class="ntv-color-picker ntv-rgba-base-color" value="<?php echo esc_attr( $tb_parsed_bg['hex'] ); ?>" data-default-color="#FFFFFF">
+												<div class="ntv-opacity-control ntv-opacity-slider-inline">
+													<span class="ntv-opacity-slider-title"><?php echo esc_html( self::ui_t( 'شفافیت:', 'Opacity:' ) ); ?></span>
+													<input type="range" class="ntv-opacity-slider" min="0" max="100" step="1" value="<?php echo esc_attr( (string) $tb_parsed_bg['opacity'] ); ?>">
+													<span class="ntv-opacity-val"><?php echo esc_html( (string) $tb_parsed_bg['opacity'] ); ?>%</span>
+												</div>
+												<input type="hidden" name="ntv_settings[top_bar_bg_color]" id="ntv-top-bar-bg-color" value="<?php echo esc_attr( $settings['top_bar_bg_color'] ?? 'rgba(255, 255, 255, 0.88)' ); ?>">
+											</div>
+											<div class="ntv-color-row-swatches ntv-inline-swatches">
+												<?php self::render_palette_swatches( $tb_site_palette ); ?>
+											</div>
+										</div>
+
+										<div id="ntv-top-bar-scrolled-bg-row" class="ntv-color-row-inline ntv-color-with-opacity" data-target="ntv-top-bar-scrolled-bg-color" style="<?php echo $tb_is_morph ? '' : 'display:none;'; ?>">
+											<div class="ntv-color-row-label">
+												<label><?php echo esc_html( self::ui_t( 'رنگ پس‌زمینه پس از اسکرول:', 'Scrolled Background:' ) ); ?></label>
+											</div>
+											<div class="ntv-color-row-controls">
+												<input type="text" class="ntv-color-picker ntv-rgba-base-color" value="<?php echo esc_attr( $tb_parsed_sc_bg['hex'] ); ?>" data-default-color="#FFFFFF">
+												<div class="ntv-opacity-control ntv-opacity-slider-inline">
+													<span class="ntv-opacity-slider-title"><?php echo esc_html( self::ui_t( 'شفافیت:', 'Opacity:' ) ); ?></span>
+													<input type="range" class="ntv-opacity-slider" min="0" max="100" step="1" value="<?php echo esc_attr( (string) $tb_parsed_sc_bg['opacity'] ); ?>">
+													<span class="ntv-opacity-val"><?php echo esc_html( (string) $tb_parsed_sc_bg['opacity'] ); ?>%</span>
+												</div>
+												<input type="hidden" name="ntv_settings[top_bar_scrolled_bg_color]" id="ntv-top-bar-scrolled-bg-color" value="<?php echo esc_attr( $settings['top_bar_scrolled_bg_color'] ?? 'rgba(255, 255, 255, 0.96)' ); ?>">
+											</div>
+											<div class="ntv-color-row-swatches ntv-inline-swatches">
+												<?php self::render_palette_swatches( $tb_site_palette ); ?>
+											</div>
+										</div>
+
+										<div class="ntv-color-row-inline ntv-color-with-opacity" data-target="ntv-top-bar-icon-color">
+											<div class="ntv-color-row-label">
+												<label><?php echo esc_html( self::ui_t( 'رنگ آیکون‌ها و متن نوار بالا:', 'Top Bar Icon / Text Color:' ) ); ?></label>
+											</div>
+											<div class="ntv-color-row-controls">
+												<input type="text" class="ntv-color-picker ntv-rgba-base-color" value="<?php echo esc_attr( $tb_parsed_icon['hex'] ); ?>" data-default-color="#111827">
+												<div class="ntv-opacity-control ntv-opacity-slider-inline">
+													<span class="ntv-opacity-slider-title"><?php echo esc_html( self::ui_t( 'شفافیت:', 'Opacity:' ) ); ?></span>
+													<input type="range" class="ntv-opacity-slider" min="0" max="100" step="1" value="<?php echo esc_attr( (string) $tb_parsed_icon['opacity'] ); ?>">
+													<span class="ntv-opacity-val"><?php echo esc_html( (string) $tb_parsed_icon['opacity'] ); ?>%</span>
+												</div>
+												<input type="hidden" name="ntv_settings[top_bar_icon_color]" id="ntv-top-bar-icon-color" value="<?php echo esc_attr( $settings['top_bar_icon_color'] ?? '#111827' ); ?>">
+											</div>
+											<div class="ntv-color-row-swatches ntv-inline-swatches">
+												<?php self::render_palette_swatches( $tb_site_palette ); ?>
+											</div>
+										</div>
+
+										<div id="ntv-top-bar-scrolled-icon-row" class="ntv-color-row-inline ntv-color-with-opacity" data-target="ntv-top-bar-scrolled-icon-color" style="<?php echo $tb_is_morph ? '' : 'display:none;'; ?>">
+											<div class="ntv-color-row-label">
+												<label><?php echo esc_html( self::ui_t( 'رنگ آیکون‌ها پس از اسکرول:', 'Scrolled Icon Color:' ) ); ?></label>
+											</div>
+											<div class="ntv-color-row-controls">
+												<input type="text" class="ntv-color-picker ntv-rgba-base-color" value="<?php echo esc_attr( $tb_parsed_sc_icon['hex'] ); ?>" data-default-color="#111827">
+												<div class="ntv-opacity-control ntv-opacity-slider-inline">
+													<span class="ntv-opacity-slider-title"><?php echo esc_html( self::ui_t( 'شفافیت:', 'Opacity:' ) ); ?></span>
+													<input type="range" class="ntv-opacity-slider" min="0" max="100" step="1" value="<?php echo esc_attr( (string) $tb_parsed_sc_icon['opacity'] ); ?>">
+													<span class="ntv-opacity-val"><?php echo esc_html( (string) $tb_parsed_sc_icon['opacity'] ); ?>%</span>
+												</div>
+												<input type="hidden" name="ntv_settings[top_bar_scrolled_icon_color]" id="ntv-top-bar-scrolled-icon-color" value="<?php echo esc_attr( $settings['top_bar_scrolled_icon_color'] ?? '#111827' ); ?>">
+											</div>
+											<div class="ntv-color-row-swatches ntv-inline-swatches">
+												<?php self::render_palette_swatches( $tb_site_palette ); ?>
+											</div>
+										</div>
+
+										<div id="ntv-top-bar-blur-row" class="ntv-color-row-inline" style="<?php echo $tb_is_logo_only ? 'display:none;' : ''; ?>">
+											<div class="ntv-color-row-label">
+												<label for="ntv-top-bar-blur"><?php echo esc_html( self::ui_t( 'شدت بلور شیشه‌ای نوار بالا:', 'Top Bar Glass Blur:' ) ); ?></label>
+											</div>
+											<div class="ntv-color-row-controls">
+												<div class="ntv-opacity-control ntv-opacity-slider-inline" style="flex:1;">
+													<input type="range" name="ntv_settings[top_bar_blur]" id="ntv-top-bar-blur" class="ntv-opacity-slider" min="0" max="30" step="1" value="<?php echo esc_attr( (string) $tb_blur ); ?>" style="width:100%;">
+													<span class="ntv-opacity-val" id="ntv-top-bar-blur-val"><?php echo esc_html( (string) $tb_blur ); ?>px</span>
+												</div>
+											</div>
+										</div>
+									</div>
+
+									<!-- Optional Left & Right Minimal Action Slots -->
+									<div class="ntv-grid-2 ntv-mt-3">
+										<div class="ntv-field-group">
+											<label for="ntv-top-bar-left-slot"><?php echo esc_html( self::ui_t( 'اسلات سمت راست / ابتدا (Start Slot):', 'Left / Start Action Slot:' ) ); ?></label>
+											<select name="ntv_settings[top_bar_left_slot]" id="ntv-top-bar-left-slot" class="regular-text">
+												<option value="none" <?php selected( $tb_left_slot, 'none' ); ?>><?php echo esc_html( self::ui_t( 'خالی (Empty)', 'Empty' ) ); ?></option>
+												<option value="back_btn" <?php selected( $tb_left_slot, 'back_btn' ); ?>><?php echo esc_html( self::ui_t( 'دکمه بازگشت (مخفی در صفحه اصلی)', 'Back Button (Auto-hidden on Home)' ) ); ?></option>
+												<option value="lang_switcher" <?php selected( $tb_left_slot, 'lang_switcher' ); ?>><?php echo esc_html( self::ui_t( 'سوییچر تغییر زبان (Language Switcher)', 'Language Switcher' ) ); ?></option>
+												<option value="search_link" <?php selected( $tb_left_slot, 'search_link' ); ?>><?php echo esc_html( self::ui_t( 'آیکون جستجو (Search)', 'Search Icon' ) ); ?></option>
+											</select>
+										</div>
+
+										<div class="ntv-field-group">
+											<label for="ntv-top-bar-right-slot"><?php echo esc_html( self::ui_t( 'اسلات سمت چپ / انتها (End Slot):', 'Right / End Action Slot:' ) ); ?></label>
+											<select name="ntv_settings[top_bar_right_slot]" id="ntv-top-bar-right-slot" class="regular-text">
+												<option value="none" <?php selected( $tb_right_slot, 'none' ); ?>><?php echo esc_html( self::ui_t( 'خالی (Empty)', 'Empty' ) ); ?></option>
+												<option value="back_btn" <?php selected( $tb_right_slot, 'back_btn' ); ?>><?php echo esc_html( self::ui_t( 'دکمه بازگشت (مخفی در صفحه اصلی)', 'Back Button (Auto-hidden on Home)' ) ); ?></option>
+												<option value="lang_switcher" <?php selected( $tb_right_slot, 'lang_switcher' ); ?>><?php echo esc_html( self::ui_t( 'سوییچر تغییر زبان (Language Switcher)', 'Language Switcher' ) ); ?></option>
+												<option value="search_link" <?php selected( $tb_right_slot, 'search_link' ); ?>><?php echo esc_html( self::ui_t( 'آیکون جستجو (Search)', 'Search Icon' ) ); ?></option>
+											</select>
+										</div>
 									</div>
 								</div>
 							</div>

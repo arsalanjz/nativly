@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
-"Project-Id-Version: Nativly 3.0.0\n"
+"Project-Id-Version: Nativly 3.1.0\n"
 "Report-Msgid-Bugs-To: https://github.com/arsalanjz/nativly/issues\n"
 "Last-Translator: Arsalan Jabarzare <arsalanjz@gmail.com>\n"
 "Language-Team: Persian, English\n"
@@ -759,6 +759,55 @@ msgstr ""
 #: includes/class-ntv-pwa.php:670
 msgid "Later"
 msgstr ""
+
+#: includes/class-ntv-settings.php:2270
+msgid "نوار بالای اپلیکیشن و لوگو (App Top Bar)"
+msgstr ""
+
+#: includes/class-ntv-settings.php:2270
+msgid "Mobile App Top Bar & Logo"
+msgstr ""
+
+#: includes/class-ntv-settings.php:2275
+msgid "فعال‌سازی نوار بالای اپلیکیشن"
+msgstr ""
+
+#: includes/class-ntv-settings.php:2275
+msgid "Enable App Top Bar"
+msgstr ""
+
+#: includes/class-ntv-settings.php:2284
+msgid "نوار تمام‌عرض (Native Full-Width Top Bar)"
+msgstr ""
+
+#: includes/class-ntv-settings.php:2285
+msgid "کپسول شناور لوگو (Floating Glass Pill)"
+msgstr ""
+
+#: includes/class-ntv-settings.php:2286
+msgid "فقط لوگو بدون پس‌زمینه (Clean Headerless Logo)"
+msgstr ""
+
+#: includes/class-ntv-settings.php:2287
+msgid "دوحالته هوشمند با اسکرول (Transparent → Morph)"
+msgstr ""
+
+#: includes/class-ntv-settings.php:2356
+msgid "انحنای گوشه‌ها به صورت مجزا (Border Radius — px):"
+msgstr ""
+
+#: includes/class-ntv-settings.php:2356
+msgid "Individual 4-Corner Border Radius (px):"
+msgstr ""
+
+#: includes/class-ntv-navbar.php:790
+msgid "بازگشت"
+msgstr ""
+
+#: includes/class-ntv-navbar.php:790
+msgid "Back"
+msgstr ""
+
 
 
 
