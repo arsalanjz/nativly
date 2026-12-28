@@ -2,7 +2,7 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
-"Project-Id-Version: Nativly 3.1.0\n"
+"Project-Id-Version: Nativly 3.1.1\n"
 "Report-Msgid-Bugs-To: https://github.com/arsalanjz/nativly/issues\n"
 "Last-Translator: Arsalan Jabarzare <arsalanjz@gmail.com>\n"
 "Language-Team: Persian, English\n"

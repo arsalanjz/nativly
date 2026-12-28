@@ -1559,7 +1559,7 @@ class NTV_Settings {
 					</div>
 					<div>
 						<h1 class="ntv-admin-title">Nativly</h1>
-						<p class="ntv-admin-tagline"><?php echo esc_html( self::ui_t( 'تبدیل وردپرس به اپلیکیشن بومی با نوبار گسترش‌پذیر شیشه‌ای و PWA', 'Transform WordPress into a native-like PWA with an expanding glassmorphic navbar' ) ); ?> <span class="ntv-version-tag">v<?php echo esc_html( defined( 'NTV_VERSION' ) ? NTV_VERSION : '3.1.0' ); ?></span></p>
+						<p class="ntv-admin-tagline"><?php echo esc_html( self::ui_t( 'تبدیل وردپرس به اپلیکیشن بومی با نوبار گسترش‌پذیر شیشه‌ای و PWA', 'Transform WordPress into a native-like PWA with an expanding glassmorphic navbar' ) ); ?> <span class="ntv-version-tag">v<?php echo esc_html( defined( 'NTV_VERSION' ) ? NTV_VERSION : '3.1.1' ); ?></span></p>
 					</div>
 				</div>
 				<div class="ntv-header-actions">

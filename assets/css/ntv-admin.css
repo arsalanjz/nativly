@@ -2248,3 +2248,73 @@ input[type="range"].ntv-opacity-slider {
   border: 1px solid #CBD5E1;
   padding: 6px;
 }
+
+/* ==========================================================================
+   Phase 21.1 (v3.1.1): Admin Preview Tactile Top Bar Buttons & Back Arrow Direction
+   ========================================================================== */
+.ntv-phone-screen .ntv-topbar-btn,
+.ntv-phone-screen .ntv-topbar-back,
+.ntv-phone-screen .ntv-topbar-lang,
+.ntv-phone-screen .ntv-topbar-action,
+.ntv-phone-screen .ntv-topbar-action-btn {
+  min-width: 36px !important;
+  height: 36px !important;
+  border-radius: 999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  padding: 0 10px !important;
+  box-sizing: border-box !important;
+  cursor: pointer !important;
+  text-decoration: none !important;
+  background: rgba(128, 128, 128, 0.16) !important;
+  background: color-mix(in srgb, currentColor 12%, transparent) !important;
+  border: 1px solid rgba(128, 128, 128, 0.24) !important;
+  border: 1px solid color-mix(in srgb, currentColor 20%, transparent) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(10px) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+  transition: transform 0.16s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease !important;
+}
+
+.ntv-phone-screen .ntv-topbar-back,
+.ntv-phone-screen .ntv-topbar-action {
+  width: 36px !important;
+  padding: 0 !important;
+}
+
+.ntv-phone-screen .ntv-topbar-btn:active,
+.ntv-phone-screen .ntv-topbar-back:active,
+.ntv-phone-screen .ntv-topbar-lang:active,
+.ntv-phone-screen .ntv-topbar-action:active {
+  transform: scale(0.92) !important;
+}
+
+.ntv-phone-screen .ntv-topbar-btn svg,
+.ntv-phone-screen .ntv-topbar-back svg,
+.ntv-phone-screen .ntv-topbar-lang svg,
+.ntv-phone-screen .ntv-topbar-action svg {
+  width: 18px !important;
+  height: 18px !important;
+  stroke-width: 2.2 !important;
+  display: block !important;
+}
+
+.ntv-phone-screen .ntv-topbar-lang .ntv-lang-code-badge,
+.ntv-phone-screen .ntv-topbar-lang .ntv-lang-code-text {
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+}
+
+body.rtl .ntv-phone-screen .ntv-topbar-back svg,
+[dir="rtl"] .ntv-phone-screen .ntv-topbar-back svg,
+.ntv-phone-screen [dir="rtl"] .ntv-topbar-back svg {
+  transform: scaleX(-1) !important;
+}
+
+[dir="ltr"] .ntv-phone-screen .ntv-topbar-back svg,
+.ntv-phone-screen [dir="ltr"] .ntv-topbar-back svg {
+  transform: none !important;
+}

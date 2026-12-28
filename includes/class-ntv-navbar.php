@@ -580,7 +580,7 @@ class NTV_Navbar {
 		if ( ! empty( $settings['top_bar_enable'] ) ) {
 			$css .= "@media (min-width: 769px) { #ntv-app-top-bar { display: none !important; visibility: hidden !important; pointer-events: none !important; } }\n";
 			$css .= "@media (max-width: 768px) {\n";
-			$css .= "\t#ntv-app-top-bar { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; z-index: 2147483645 !important; display: grid !important; grid-template-columns: 48px 1fr 48px !important; align-items: center !important; min-height: 54px !important; padding: calc(6px + env(safe-area-inset-top, 0px)) 14px 6px 14px !important; box-sizing: border-box !important; background: var(--ntv-topbar-bg, rgba(255,255,255,0.88)) !important; color: var(--ntv-topbar-icon, #111827) !important; border-radius: var(--ntv-topbar-radius, 0 0 20px 20px) !important; -webkit-backdrop-filter: blur(var(--ntv-topbar-blur, 16px)) saturate(180%) !important; backdrop-filter: blur(var(--ntv-topbar-blur, 16px)) saturate(180%) !important; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08) !important; transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important; font-family: var(--ntv-font-family, inherit) !important; }\n";
+			$css .= "\t#ntv-app-top-bar { position: fixed !important; top: 0 !important; left: 0 !important; right: 0 !important; z-index: 2147483645 !important; display: grid !important; grid-template-columns: 1fr auto 1fr !important; align-items: center !important; column-gap: 8px !important; min-height: 54px !important; padding: calc(6px + env(safe-area-inset-top, 0px)) 14px 6px 14px !important; box-sizing: border-box !important; background: var(--ntv-topbar-bg, rgba(255,255,255,0.88)) !important; color: var(--ntv-topbar-icon, #111827) !important; border-radius: var(--ntv-topbar-radius, 0 0 20px 20px) !important; -webkit-backdrop-filter: blur(var(--ntv-topbar-blur, 16px)) saturate(180%) !important; backdrop-filter: blur(var(--ntv-topbar-blur, 16px)) saturate(180%) !important; box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08) !important; transition: all 0.32s cubic-bezier(0.22, 1, 0.36, 1) !important; font-family: var(--ntv-font-family, inherit) !important; }\n";
 			$css .= "\t#ntv-app-top-bar.ntv-topbar-behavior-static { position: relative !important; }\n";
 			$css .= "\t#ntv-app-top-bar.ntv-topbar-style-floating_pill { top: calc(10px + env(safe-area-inset-top, 0px)) !important; left: 14px !important; right: 14px !important; padding: 6px 12px !important; border: 1px solid rgba(255, 255, 255, 0.24) !important; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14) !important; }\n";
 			$css .= "\t#ntv-app-top-bar.ntv-topbar-style-logo_only { background: transparent !important; border: none !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }\n";
@@ -594,9 +594,17 @@ class NTV_Navbar {
 			$css .= "\t#ntv-app-top-bar .ntv-topbar-logo-scrolled { position: absolute !important; inset: 0 !important; margin: auto !important; opacity: 0 !important; pointer-events: none !important; }\n";
 			$css .= "\t#ntv-app-top-bar.is-scrolled.ntv-has-dual-logo .ntv-topbar-logo-primary { opacity: 0 !important; }\n";
 			$css .= "\t#ntv-app-top-bar.is-scrolled.ntv-has-dual-logo .ntv-topbar-logo-scrolled { opacity: 1 !important; }\n";
-			$css .= "\t#ntv-app-top-bar .ntv-topbar-slot { display: flex !important; align-items: center !important; justify-content: center !important; position: relative !important; }\n";
-			$css .= "\t#ntv-app-top-bar .ntv-topbar-action-btn { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 38px !important; height: 38px !important; border-radius: 999px !important; background: transparent !important; border: none !important; color: inherit !important; cursor: pointer !important; text-decoration: none !important; padding: 0 !important; }\n";
-			$css .= "\t#ntv-app-top-bar .ntv-topbar-action-btn svg { width: 20px !important; height: 20px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2.2 !important; display: block !important; }\n";
+			$css .= "\t#ntv-app-top-bar .ntv-topbar-slot { display: flex !important; align-items: center !important; position: relative !important; min-width: 0 !important; }\n";
+			$css .= "\t#ntv-app-top-bar .ntv-topbar-slot-left { justify-content: flex-start !important; }\n";
+			$css .= "\t#ntv-app-top-bar .ntv-topbar-slot-right { justify-content: flex-end !important; }\n";
+			$css .= "\t#ntv-app-top-bar .ntv-topbar-btn, #ntv-app-top-bar .ntv-topbar-back, #ntv-app-top-bar .ntv-topbar-lang, #ntv-app-top-bar .ntv-topbar-action, #ntv-app-top-bar .ntv-topbar-action-btn { min-width: 36px !important; height: 36px !important; border-radius: 999px !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 5px !important; padding: 0 10px !important; box-sizing: border-box !important; cursor: pointer !important; text-decoration: none !important; color: inherit !important; background: rgba(128, 128, 128, 0.16) !important; background: color-mix(in srgb, currentColor 12%, transparent) !important; border: 1px solid rgba(128, 128, 128, 0.24) !important; border: 1px solid color-mix(in srgb, currentColor 20%, transparent) !important; -webkit-backdrop-filter: blur(10px) !important; backdrop-filter: blur(10px) !important; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08) !important; transition: transform 0.16s ease, background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease !important; -webkit-tap-highlight-color: transparent !important; }\n";
+			$css .= "\t#ntv-app-top-bar .ntv-topbar-back, #ntv-app-top-bar .ntv-topbar-back-btn, #ntv-app-top-bar .ntv-topbar-action, #ntv-app-top-bar .ntv-topbar-search-btn { width: 36px !important; padding: 0 !important; }\n";
+			$css .= "\t#ntv-app-top-bar .ntv-topbar-btn:hover, #ntv-app-top-bar .ntv-topbar-back:hover, #ntv-app-top-bar .ntv-topbar-lang:hover, #ntv-app-top-bar .ntv-topbar-action:hover { background: rgba(128, 128, 128, 0.24) !important; background: color-mix(in srgb, currentColor 20%, transparent) !important; }\n";
+			$css .= "\t#ntv-app-top-bar .ntv-topbar-btn:active, #ntv-app-top-bar .ntv-topbar-back:active, #ntv-app-top-bar .ntv-topbar-lang:active, #ntv-app-top-bar .ntv-topbar-action:active { transform: scale(0.92) !important; background: rgba(128, 128, 128, 0.28) !important; background: color-mix(in srgb, currentColor 24%, transparent) !important; }\n";
+			$css .= "\t#ntv-app-top-bar .ntv-topbar-btn svg, #ntv-app-top-bar .ntv-topbar-back svg, #ntv-app-top-bar .ntv-topbar-lang svg, #ntv-app-top-bar .ntv-topbar-action svg { width: 18px !important; height: 18px !important; stroke: currentColor !important; fill: none !important; stroke-width: 2.2 !important; display: block !important; }\n";
+			$css .= "\t#ntv-app-top-bar .ntv-topbar-lang .ntv-lang-code-badge, #ntv-app-top-bar .ntv-topbar-lang .ntv-lang-code-text { font-size: 12px !important; font-weight: 700 !important; line-height: 1 !important; }\n";
+			$css .= "\tbody.rtl #ntv-app-top-bar .ntv-topbar-back svg, [dir='rtl'] .ntv-topbar-back svg, #ntv-app-top-bar[dir='rtl'] .ntv-topbar-back svg { transform: scaleX(-1) !important; }\n";
+			$css .= "\t[dir='ltr'] .ntv-topbar-back svg, #ntv-app-top-bar[dir='ltr'] .ntv-topbar-back svg { transform: none !important; }\n";
 			$css .= "}\n";
 		}
 
@@ -885,27 +893,26 @@ class NTV_Navbar {
 			if ( $is_home ) {
 				return '<div class="' . esc_attr( $slot_class ) . ' ntv-topbar-slot-empty"></div>';
 			}
-			$arrow_path = $is_rtl
-				? '<polyline points="9 18 15 12 9 6"></polyline>'
-				: '<polyline points="15 18 9 12 15 6"></polyline>';
+			// Canonical left-pointing chevron (←); CSS strictly flips via scaleX(-1) in RTL (→) and keeps none in LTR (←).
+			$arrow_path = '<polyline points="15 18 9 12 15 6"></polyline>';
 			$label      = $is_rtl ? __( 'بازگشت', 'nativly' ) : __( 'Back', 'nativly' );
-			return '<div class="' . esc_attr( $slot_class ) . '"><button type="button" class="ntv-topbar-action-btn ntv-topbar-back-btn" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' . $arrow_path . '</svg></button></div>';
+			return '<div class="' . esc_attr( $slot_class ) . '"><button type="button" class="ntv-topbar-btn ntv-topbar-action-btn ntv-topbar-back ntv-topbar-back-btn" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' . $arrow_path . '</svg></button></div>';
 		}
 
 		if ( 'search_link' === $slot_type ) {
 			$label = $is_rtl ? __( 'جستجو', 'nativly' ) : __( 'Search', 'nativly' );
 			$svg   = NTV_Icons::get_icon_svg( 'search' );
-			return '<div class="' . esc_attr( $slot_class ) . '"><a href="' . esc_url( home_url( '/?s=' ) ) . '" class="ntv-topbar-action-btn ntv-topbar-search-btn" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '">' . $svg . '</a></div>';
+			return '<div class="' . esc_attr( $slot_class ) . '"><a href="' . esc_url( home_url( '/?s=' ) ) . '" class="ntv-topbar-btn ntv-topbar-action-btn ntv-topbar-action ntv-topbar-search-btn" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '">' . $svg . '</a></div>';
 		}
 
 		if ( 'lang_switcher' === $slot_type && $has_languages ) {
 			if ( $is_two_languages && null !== $target_lang ) {
-				return '<div class="' . esc_attr( $slot_class ) . '"><a href="' . esc_url( $target_lang['url'] ) . '" class="ntv-topbar-action-btn ntv-topbar-lang-btn ntv-lang-instant-switch" aria-label="' . esc_attr( $target_lang['name'] ) . '" title="' . esc_attr( $target_lang['name'] ) . '">' . $this->render_lang_badge_html( $target_lang, $lang_style, $lang_globe_icon, false ) . '</a></div>';
+				return '<div class="' . esc_attr( $slot_class ) . '"><a href="' . esc_url( $target_lang['url'] ) . '" class="ntv-topbar-btn ntv-topbar-action-btn ntv-topbar-lang ntv-topbar-lang-btn ntv-lang-instant-switch" aria-label="' . esc_attr( $target_lang['name'] ) . '" title="' . esc_attr( $target_lang['name'] ) . '">' . $this->render_lang_badge_html( $target_lang, $lang_style, $lang_globe_icon, false ) . '</a></div>';
 			}
 			if ( null !== $current_lang ) {
 				$dd_id = 'ntv-topbar-lang-dropdown-' . sanitize_html_class( $slot_side );
 				$html  = '<div class="' . esc_attr( $slot_class ) . '">';
-				$html .= '<button type="button" class="ntv-topbar-action-btn ntv-topbar-lang-btn ntv-lang-dropdown-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="' . esc_attr( $dd_id ) . '" title="' . esc_attr( $current_lang['name'] ) . '">' . $this->render_lang_badge_html( $current_lang, $lang_style, $lang_globe_icon, false ) . '</button>';
+				$html .= '<button type="button" class="ntv-topbar-btn ntv-topbar-action-btn ntv-topbar-lang ntv-topbar-lang-btn ntv-lang-dropdown-trigger" aria-haspopup="true" aria-expanded="false" aria-controls="' . esc_attr( $dd_id ) . '" title="' . esc_attr( $current_lang['name'] ) . '">' . $this->render_lang_badge_html( $current_lang, $lang_style, $lang_globe_icon, false ) . '</button>';
 				$html .= '<div id="' . esc_attr( $dd_id ) . '" class="ntv-lang-dropdown" role="menu" aria-hidden="true">';
 				foreach ( $languages as $l_opt ) {
 					$cur_cls = ! empty( $l_opt['is_current'] ) ? 'is-current' : '';

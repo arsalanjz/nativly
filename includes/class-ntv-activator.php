@@ -100,7 +100,7 @@ class NTV_Activator {
 		$home_url   = function_exists( 'home_url' ) ? home_url( '/' ) : '/';
 
 		self::$defaults = array(
-			'_version'                  => defined( 'NTV_VERSION' ) ? NTV_VERSION : '3.1.0',
+			'_version'                  => defined( 'NTV_VERSION' ) ? NTV_VERSION : '3.1.1',
 
 			// Navigation items source: 'custom' or 'wp_menu'.
 			'menu_source'               => 'custom',
